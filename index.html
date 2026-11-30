@@ -92,15 +92,15 @@ button.primary{background:var(--ui-accent);border-color:var(--ui-accent);color:#
 .sec-tools{display:flex;gap:4px;direction:ltr}
 
 .mline{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr)) 30px;font-size:var(--lf,13.5pt);margin:0 0 7px}
-.bar{display:grid;grid-template-columns:repeat(var(--s),minmax(0,1fr));grid-template-rows:13px 20px 28px;border-inline-start:1.5px solid var(--rule);min-width:0}
+.bar{display:grid;grid-template-columns:repeat(var(--s),minmax(0,1fr));grid-template-rows:[mkt] var(--mkt,0px) [st] 13px [ch] 20px [ly] var(--ly,28px) [mkb] var(--mkb,0px) [fg] var(--fg,0px) [tb] var(--tb,0px);border-inline-start:1.5px solid var(--rule);min-width:0}
 .bar.last{border-inline-end:1.5px solid var(--rule)}
-.chordc{grid-row:2;display:flex;align-items:flex-end;padding-inline-start:2px;min-width:0;overflow:visible;position:relative;z-index:2}
+.chordc{grid-row:ch / span 1;display:flex;align-items:flex-end;padding-inline-start:2px;min-width:0;overflow:visible;position:relative;z-index:2}
 .chordc .cv{display:none;font:700 14pt/20px var(--f-chord);color:var(--chord);direction:ltr;white-space:nowrap}
 .cv .star{color:var(--delay)}
 .chordc input{border:0;margin:0;padding:0;background:transparent;outline:none;-webkit-appearance:none;appearance:none;height:20px;font:700 14pt/20px var(--f-chord);color:var(--chord);direction:ltr;min-width:12px;max-width:80px;border-radius:3px;cursor:text}
 .chordc input:hover{background:var(--ui-hover)}
 .chordc input:focus{background:var(--ui-hover);box-shadow:inset 0 -2px 0 var(--chord)}
-.lyr{grid-row:3;display:flex;align-items:center;min-width:0;padding-inline:2px 0;font:500 1em/28px var(--f-lyric);white-space:pre;overflow:visible;position:relative;z-index:1}
+.lyr{grid-row:ly / span 1;display:flex;align-items:center;min-width:0;padding-inline:2px 0;font:500 1em/28px var(--f-lyric);white-space:pre;overflow:visible;position:relative;z-index:1}
 .lyr.covered{z-index:0}
 .lyr.clash{box-shadow:inset 0 -2px 0 #d33}
 .lyr.ext::after{content:"";flex:1 1 auto;min-width:4px;height:1.6px;background:var(--ink);align-self:center;margin-top:7px}
@@ -112,20 +112,25 @@ button.primary{background:var(--ui-accent);border-color:var(--ui-accent);color:#
 .lyr.off{z-index:0}
 .lyr.off{border-radius:0}
 .lyr.off:hover{background:#dcd8d0}
-.strum{grid-row:1;border-bottom:1px solid var(--grid);font:600 8.5pt/12px var(--f-chord);text-align:center;color:var(--ink-soft)}
+.strum{grid-row:st / span 1;border-bottom:1px solid var(--grid);font:600 8.5pt/12px var(--f-chord);text-align:center;color:var(--ink-soft)}
 .strum.beat{border-inline-start:1px solid var(--grid)}
 .strum.first{border-inline-start:0}
 .strum.on{color:var(--ink)}
 .strum.off{color:#a9a59d}
 .mline.nolyric .lyr{display:none}
-.mline.nolyric .bar{grid-template-rows:13px 20px}
+.mline.nolyric{--ly:0px}
 /* row order in every bar: strum, chord, lyric; picking bars add finger letters and a 6-line tab staff (top line = 1st string, high E) */
-.mline.tab .bar{grid-template-rows:13px 20px 28px 13px 48px}
-.mline.tab .fgc{grid-row:4}
-.mline.tab .tabc{grid-row:5}
-.mline.tab.nolyric .bar{grid-template-rows:13px 20px 13px 48px}
-.mline.tab.nolyric .fgc{grid-row:3}
-.mline.tab.nolyric .tabc{grid-row:4}
+.mline.tab{--fg:13px;--tb:48px}
+.fgc{grid-row:fg / span 1}
+.tabc{grid-row:tb / span 1}
+.mline.hasmkt{--mkt:16px}
+.mline.hasmkb{--mkb:16px}
+.mk{grid-row:mkt / span 1;display:flex;justify-content:center;align-items:center;gap:2px;min-width:0;white-space:nowrap;position:relative;z-index:3}
+.mk.b{grid-row:mkb / span 1}
+.mark{display:inline-flex;align-items:center;font:700 10pt/1 var(--f-chord);color:var(--ink);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;border-radius:3px;padding:0 1px}
+.mark:hover{background:var(--ui-hover)}
+.mark.ital{font-style:italic;font-family:Georgia,"Times New Roman",serif;font-weight:700}
+.mark svg{display:block}
 .fgc{display:flex;justify-content:center;align-items:center;min-width:0}
 .fgc input,.tn input{border:0;margin:0;padding:0;background:transparent;outline:none;-webkit-appearance:none;appearance:none;text-align:center;direction:ltr;border-radius:2px}
 .fgc input{width:100%;height:13px;font:italic 700 9pt/13px var(--f-chord);color:var(--chord)}
@@ -176,6 +181,28 @@ body.pdf .strum.own{background:none}
 .book[dir=ltr] .legend .fa{display:none}
 .book[dir=rtl] .legend .en{display:none}   /* footnotes in the sheet's own language keep the block short */
 
+/* signs panel and drag */
+.signs{position:fixed;top:0;right:0;bottom:0;width:236px;z-index:28;background:var(--ui-panel);border-left:1px solid var(--ui-line);box-shadow:-6px 0 20px rgba(0,0,0,.08);overflow-y:auto;padding:12px 12px calc(20px + env(safe-area-inset-bottom,0px));padding-right:max(12px,env(safe-area-inset-right,0px));direction:ltr}
+.sghead{display:flex;justify-content:space-between;align-items:center}
+.sghead b{font:700 15px var(--f-chord);letter-spacing:.06em;text-transform:uppercase}
+.sgnote{font-size:12px;color:var(--ui-muted);margin:6px 0 4px;line-height:1.4}
+.sggrp{margin-top:10px}
+.sggrp h3{margin:0 0 5px;font:600 11px var(--f-lyric);color:var(--ui-muted);letter-spacing:.04em}
+.sgrow{display:flex;flex-wrap:wrap;gap:5px}
+.sign{min-width:34px;height:34px;padding:0 7px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ui-line);border-radius:7px;background:var(--paper);color:var(--ink);font:700 14px var(--f-chord);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+.sign:hover{border-color:var(--ui-accent)}
+.sign.ital{font-style:italic;font-family:Georgia,"Times New Roman",serif}
+.sgfret{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ui-muted);margin-top:6px}
+.sgfret select{font-size:13px;padding:3px 6px}
+.signs.drop-del{outline:3px dashed #c33;outline-offset:-6px}
+body.signs-open .stage{padding-right:252px}
+body.signs-open .top{padding-right:252px}   /* keep File, Print and the other top buttons clear of the panel */
+@media (max-width:900px){body.signs-open .stage,body.signs-open .top{padding-right:max(16px,env(safe-area-inset-right,0px))}.signs{width:min(236px,62vw)}}
+.snaps{position:fixed;inset:0;z-index:27;pointer-events:none}
+.snaps i{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:rgba(138,43,43,.35)}
+.snaps i.hot{width:13px;height:13px;margin:-6.5px 0 0 -6.5px;background:var(--chord);box-shadow:0 0 0 3px rgba(138,43,43,.25)}
+.dragghost{position:fixed;z-index:40;pointer-events:none;transform:translate(-50%,-120%);background:var(--paper);color:var(--ink);border:1px solid var(--chord);border-radius:6px;padding:3px 7px;font:700 14px var(--f-chord);box-shadow:0 6px 18px rgba(0,0,0,.2)}
+body.dragging,body.dragging *{cursor:grabbing!important}
 /* autocomplete, dialogs */
 .ac{position:fixed;z-index:20;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:7px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:3px;direction:ltr;min-width:70px}
 .ac div{font:700 14px/1 var(--f-chord);padding:8px 10px;border-radius:5px;cursor:pointer;color:var(--ui-fg)}
@@ -223,7 +250,8 @@ body.pdf .strum.own{background:none}
 /* print and PDF capture share these rules */
 @media print{
   body{background:#fff}
-  .top,.ltools,.sec-tools,.after,.screen,.keybar,.ac,.toast,.lib{display:none!important}
+  .top,.ltools,.sec-tools,.after,.screen,.keybar,.ac,.toast,.lib,.signs,.snaps{display:none!important}
+  body.signs-open .stage{padding:0}
   .stage{padding:0;overflow:visible}
   .book{display:block;zoom:1!important;width:auto;margin:0}
   .page{box-shadow:none;margin:0;height:10.98in;overflow:hidden;break-after:page}
@@ -239,7 +267,7 @@ body.pdf .strum.own{background:none}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 body.pdf{background:#fff}
-body.pdf .top,body.pdf .ltools,body.pdf .sec-tools,body.pdf .after,body.pdf .screen,body.pdf .keybar,body.pdf .ac,body.pdf .lib{display:none!important}
+body.pdf .top,body.pdf .ltools,body.pdf .sec-tools,body.pdf .after,body.pdf .screen,body.pdf .keybar,body.pdf .ac,body.pdf .lib,body.pdf .signs,body.pdf .snaps{display:none!important}
 body.pdf .book{zoom:1!important}
 body.pdf .page{box-shadow:none}
 body.pdf [contenteditable]:empty::before{content:""}
@@ -269,6 +297,7 @@ body.pdf .fgc .nv,body.pdf .tn .nv{display:inline}
   <div class="grp">
     <button id="undo" title="Undo (Ctrl/⌘+Z)" aria-label="Undo">↶ Undo</button>
     <button id="redo" title="Redo (Ctrl/⌘+Shift+Z)" aria-label="Redo">↷</button>
+    <button id="signsbtn" aria-expanded="false" aria-controls="signs" title="Show the signs you can drag onto the sheet">♯ Signs</button>
     <button id="zoom" title="Switch between whole-page view and actual size">100%</button>
     <button id="filebtn" aria-haspopup="true" aria-expanded="false" aria-controls="menu">File ▾</button>
     <div id="menu" class="menu" role="menu" hidden>
@@ -300,6 +329,12 @@ body.pdf .fgc .nv,body.pdf .tn .nv{display:inline}
   <div id="after" class="after"></div>
 </div>
 <div id="ac" class="ac" role="listbox" hidden></div>
+<aside id="signs" class="signs" hidden aria-label="Signs">
+  <div class="sghead"><b>Signs</b><button id="signsclose" aria-label="Close signs">✕</button></div>
+  <p class="sgnote">Drag a sign onto the sheet; it snaps to the nearest dot. Drag a placed sign to move it, or back here to remove it.</p>
+  <div id="sglist"></div>
+</aside>
+<div id="snaps" class="snaps" hidden></div>
 <div id="keybar" class="keybar" hidden>
   <button data-k="space" title="Insert a space">␣ space</button>
   <button data-k="next" title="Next slot">next →</button>
@@ -563,7 +598,9 @@ function render(focus){
       <span class="sec-tools screen">${si ? `<button data-act="mergeup" data-s="${si}" title="Remove this title and join these lines to the section above">Merge up</button><button data-act="pgbreak" data-s="${si}" class="${sec.newPage ? "on" : ""}" title="Start this section on a new sheet">New page</button>` : ""}<button data-act="addline" data-s="${si}" title="Add a line right under this title">+ line</button><button data-act="delsec" data-s="${si}">Delete section</button></span></div>`);
     sec.lines.forEach((ln, li) => {
       const tabLine = ln.bars.some(b => b.fp);
-      let h = `<div class="mline${ln.noLyric ? " nolyric" : ""}${tabLine ? " tab" : ""}" style="--n:${nb}" data-s="${si}" data-l="${li}">`;
+      const lm = ln.bars.flatMap(b => b.slots.flatMap(x => x.m || []));
+      const hasB = tabLine && lm.some(m => m.at === "b"), hasT = lm.some(m => m.at !== "b" || !tabLine);
+      let h = `<div class="mline${ln.noLyric ? " nolyric" : ""}${tabLine ? " tab" : ""}${hasT ? " hasmkt" : ""}${hasB ? " hasmkb" : ""}" style="--n:${nb}" data-s="${si}" data-l="${li}">`;
       ln.bars.forEach((bar, bi) => {
         h += `<div class="bar${bi === ln.bars.length - 1 ? " last" : ""}${bar.fp ? " fp" : ""}" data-bar="${si}.${li}.${bi}" style="--s:${n};grid-column:${bi+1}">`;
         bar.slots.forEach((x, k) => {
@@ -573,6 +610,8 @@ function render(focus){
             ? `<div class="lyr off" style="grid-column:${col}" data-off="${id}" title="Unused — tap to use again"></div>`
             : `<div class="lyr" style="grid-column:${col}" contenteditable="${CE}" data-t="${id}">${esc(x.t)}</div>`;
           if (tabLine) h += pickCells(bar, x, id, col);
+          if (hasT) h += `<div class="mk" style="grid-column:${col}">${marksHTML(x, id, "t", tabLine)}</div>`;
+          if (hasB) h += `<div class="mk b" style="grid-column:${col}">${marksHTML(x, id, "b", tabLine)}</div>`;
           if (bar.fp){
             const st = x.s || strum[k], notes = hasNotes(x);
             h += `<div class="strum pk${k % beat === 0 ? " beat" : ""}${k === 0 ? " first" : ""}${ARROW[st] ? " on" : ""}${notes ? " pkn" : ""}" style="grid-column:${col}" data-ps="${id}" title="Tap to change this strum · Shift+click or hold for an accent">${notes ? "" : arrowHTML(st, accOf(x, k))}</div>`;
@@ -780,7 +819,8 @@ const lineOf = id => { const [s, l] = id.split(".").map(Number); return S.sectio
 let fit = null;
 function applyZoom(){
   const book = $("#page"), btn = $("#zoom");
-  const avail = document.documentElement.clientWidth - 24, pageW = 8.5 * 96;
+  const panel = document.body.classList.contains("signs-open") && innerWidth > 900 ? 252 : 0;
+  const avail = document.documentElement.clientWidth - 24 - panel, pageW = 8.5 * 96;
   const small = avail < pageW;
   if (fit === null) fit = small;
   const z = small && fit ? Math.max(.3, avail / pageW) : 1;
@@ -1229,6 +1269,120 @@ $("#liblist").addEventListener("click", e => {
     else { b.dataset.armed = "1"; b.textContent = "Confirm delete"; }
   }
 });
+
+/* ---------- signs: palette, snapping drag and drop ---------- */
+const ROMAN = ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
+const SVG_SIGN = {
+  fermata:`<svg width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.5 9.5a6.5 6.5 0 0 1 13 0"/><circle cx="8" cy="8.3" r="1.3" fill="currentColor" stroke="none"/></svg>`,
+  segno:`<svg width="12" height="15" viewBox="0 0 12 15" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 3.2C8.2 1.6 3 1.4 3 4.2c0 3 6 3.6 6 6.6 0 2.8-5.2 2.6-6 1"/><path d="M1.5 13 10.5 2" stroke-width="1"/><circle cx="2.4" cy="6.6" r=".9" fill="currentColor" stroke="none"/><circle cx="9.6" cy="8.4" r=".9" fill="currentColor" stroke="none"/></svg>`,
+  coda:`<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3"><ellipse cx="7" cy="7" rx="3.6" ry="4.6"/><path d="M7 0.5v13M0.5 7h13"/></svg>`
+};
+const SIGN_GROUPS = [
+  ["String number", ["①","②","③","④","⑤","⑥"]],
+  ["Barre (fret below)", ["C","C½"]],
+  ["Technique", ["H","P","/","~","◇","P.M.","l.r.","×","↑↓"]],
+  ["Dynamics", ["pp","p","mp","mf","f","ff"]],
+  ["Tempo and expression", ["rit.","accel.","a tempo","@fermata"]],
+  ["Repeats and road map", ["|:",":|","1.","2.","@segno","@coda","D.C.","D.S.","Fine","To Coda"]]
+];
+const ITAL = new Set(["pp","p","mp","mf","f","ff","rit.","accel.","a tempo"]);
+const signHTML = t => t.startsWith("@") ? (SVG_SIGN[t.slice(1)] || "") : esc(t);
+function marksHTML(x, id, at, tabLine){
+  return (x.m || []).map((m, i) => ({m, i})).filter(({m}) => (m.at === "b" && tabLine ? "b" : "t") === at)
+    .map(({m, i}) => `<span class="mark${ITAL.has(m.s) ? " ital" : ""}" data-mark="${id}|${i}" title="Drag to move · drag off the sheet to remove">${signHTML(m.s)}</span>`).join("");
+}
+function buildPalette(){
+  $("#sglist").innerHTML = SIGN_GROUPS.map(([name, items]) => `<div class="sggrp"><h3>${name}</h3><div class="sgrow">${
+    items.map(t => `<span class="sign${ITAL.has(t) ? " ital" : ""}" data-sign="${esc(t)}" title="${t.startsWith("@") ? t.slice(1) : esc(t)}">${signHTML(t)}</span>`).join("")}</div>${
+    name.startsWith("Barre") ? `<label class="sgfret">Fret <select id="barrefret">${ROMAN.map((r, i) => `<option value="${r}"${i === 1 ? " selected" : ""}>${r} (${i + 1})</option>`).join("")}</select></label>` : ""}</div>`).join("");
+}
+function signsOpen(on){
+  $("#signs").hidden = !on; document.body.classList.toggle("signs-open", on);
+  $("#signsbtn").setAttribute("aria-expanded", on); $("#signsbtn").classList.toggle("primary", on);
+  try{ localStorage.setItem("chordsheet-signs", on ? "1" : "0"); }catch(e){}
+  applyZoom(); paginate();
+}
+$("#signsbtn").addEventListener("click", () => signsOpen($("#signs").hidden));
+$("#signsclose").addEventListener("click", () => signsOpen(false));
+
+/* snap points: above the strums of every slot, and just above the tab in picking-bar lines */
+function anchors(){
+  const pts = [];
+  document.querySelectorAll("#page .mline").forEach(ml => {
+    const tab = ml.classList.contains("tab");
+    ml.querySelectorAll(".strum[data-ps], .strum.off").forEach(st => {
+      const bar = st.closest(".bar"), k = [...bar.querySelectorAll(".strum")].indexOf(st);
+      const id = `${bar.dataset.bar}.${k}`, r = st.getBoundingClientRect(), cx = r.left + r.width / 2;
+      const mkt = ml.classList.contains("hasmkt") ? r.top - (r.height * 16 / 13) / 2 : r.top - 5;
+      pts.push({x:cx, y:mkt, id, at:"t"});
+      if (tab){
+        const fg = bar.querySelectorAll(".fgc")[k]; if (!fg) return;
+        const fr = fg.getBoundingClientRect();
+        pts.push({x:cx, y:ml.classList.contains("hasmkb") ? fr.top - (fr.height * 16 / 13) / 2 : fr.top - 4, id, at:"b"});
+      }
+    });
+  });
+  return pts;
+}
+let drag = null;
+function dragStart(e, sign, from){
+  e.preventDefault();
+  const ghost = document.createElement("div"); ghost.className = "dragghost"; ghost.innerHTML = signHTML(sign);
+  document.body.appendChild(ghost); document.body.classList.add("dragging");
+  drag = {sign, from, ghost, pts:anchors(), hot:null, x:e.clientX, y:e.clientY};
+  $("#snaps").innerHTML = drag.pts.map((pt, i) => `<i data-i="${i}" style="left:${pt.x}px;top:${pt.y}px"></i>`).join("");
+  $("#snaps").hidden = false;
+  dragMove(e);
+}
+function dragMove(e){
+  if (!drag) return;
+  drag.x = e.clientX; drag.y = e.clientY;
+  drag.ghost.style.left = e.clientX + "px"; drag.ghost.style.top = e.clientY + "px";
+  let best = null, bd = 34 * 34;
+  drag.pts.forEach((pt, i) => { const d = (pt.x - e.clientX) ** 2 + (pt.y - e.clientY) ** 2; if (d < bd){ bd = d; best = i; } });
+  if (best !== drag.hot){
+    $("#snaps").querySelector(".hot")?.classList.remove("hot");
+    if (best !== null) $("#snaps").querySelector(`[data-i="${best}"]`)?.classList.add("hot");
+    drag.hot = best;
+  }
+  const overPanel = !$("#signs").hidden && e.clientX > $("#signs").getBoundingClientRect().left;
+  $("#signs").classList.toggle("drop-del", !!drag.from && overPanel);
+}
+function dragEnd(){
+  if (!drag) return;
+  const d = drag; drag = null;
+  d.ghost.remove(); document.body.classList.remove("dragging"); $("#snaps").hidden = true; $("#snaps").innerHTML = ""; $("#signs").classList.remove("drop-del");
+  if (d.from){                                       // a placed sign: take it off its old slot first
+    const [sid, idx] = d.from.split("|"), x = slotOf(sid);
+    x.m.splice(+idx, 1); if (!x.m.length) delete x.m;
+  }
+  if (d.hot !== null){
+    const pt = d.pts[d.hot], x = slotOf(pt.id);
+    (x.m = x.m || []).push({s:d.sign, at:pt.at});
+  } else if (!d.from){ render(); return; }           // dropped nowhere: nothing changes
+  else toast("Sign removed. Undo with ↶ if needed.");
+  render();
+}
+$("#signs").addEventListener("pointerdown", e => {
+  const el = e.target.closest(".sign"); if (!el) return;
+  let t = el.dataset.sign;
+  if (t === "C" || t === "C½") t += $("#barrefret").value;
+  el.setPointerCapture?.(e.pointerId);
+  dragStart(e, t, null);
+});
+$("#page").addEventListener("pointerdown", e => {
+  const el = e.target.closest(".mark"); if (!el) return;
+  e.stopPropagation();
+  const [sid, idx] = el.dataset.mark.split("|"), m = slotOf(sid).m[+idx];
+  el.setPointerCapture?.(e.pointerId);
+  dragStart(e, m.s, el.dataset.mark);
+}, true);
+document.addEventListener("pointermove", e => { if (drag){ e.preventDefault(); dragMove(e); } }, {passive:false});
+document.addEventListener("pointerup", () => dragEnd());
+document.addEventListener("pointercancel", () => { if (drag){ drag.hot = null; const f = drag.from; drag.from = null; dragEnd(); if (f) render(); } });
+addEventListener("scroll", () => { if (drag){ drag.pts = anchors(); $("#snaps").innerHTML = drag.pts.map((pt, i) => `<i data-i="${i}" style="left:${pt.x}px;top:${pt.y}px"></i>`).join(""); drag.hot = null; } }, {passive:true});
+buildPalette();
+{ let o = null; try{ o = localStorage.getItem("chordsheet-signs"); }catch(e){} if (o === "1" || (o === null && innerWidth >= 1300)) setTimeout(() => signsOpen(true)); }
 
 window.__setSong = d => { S = d; render(); };
 window.__demo = demoSong;
