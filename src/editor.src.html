@@ -156,9 +156,13 @@ body.pdf .mline.chempty{--ch:0px}
 body.pdf .mline.chempty .chordc{display:none}
 body.pdf .mline.lyempty{--ly:0px}
 body.pdf .mline.lyempty .lyr{display:none}
-.ltools .rows{display:inline-flex;gap:3px;align-items:center;padding:0 4px;border-inline:1px solid var(--ui-line);margin:0 2px}
-.ltools .rows span{font:600 11px var(--f-lyric);color:var(--ui-muted)}
-.ltools .rows button.off{opacity:.55;text-decoration:line-through}
+.ltools .tgrp{display:inline-flex;flex-wrap:wrap;gap:3px;align-items:center;padding:2px 5px;border:1px solid var(--ui-line);border-radius:7px}
+.ltools .tlab{font:600 11px var(--f-lyric);color:var(--ui-muted);padding:0 2px}
+.ltools .tgrp,.ltools button,.ltools .tlab{direction:ltr;unicode-bidi:isolate}
+.ltools .fa{font-family:var(--f-lyric);font-weight:500;opacity:.85;margin-left:5px;direction:rtl;unicode-bidi:isolate}
+/* one rule for every on/off switch: on = filled, off = plain */
+.ltools button.tg:not(.on){background:transparent;color:var(--ui-muted);border-style:dashed}
+.ltools button.danger{color:#c33}
 @media print{.mline.fgempty{--fg:0px}.mline.fgempty .fgc{display:none}}
 body.pdf .mline.fgempty{--fg:0px}
 body.pdf .mline.fgempty .fgc{display:none}
@@ -210,7 +214,7 @@ body.pdf .strum.own{background:none}
 
 .ltools{position:absolute;inset-inline-end:-6px;top:100%;z-index:3;display:none;flex-wrap:wrap;gap:3px;direction:ltr;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:7px;padding:3px;box-shadow:0 4px 14px rgba(0,0,0,.12);max-width:100%}
 /* line tools open only from the ⋯ button at the end of a line, as a row under the line (covers nothing) */
-.mline.open .ltools{display:flex;position:static;grid-column:1 / -1;margin:5px 0 3px;box-shadow:none;max-width:none;align-items:center}
+.mline.open .ltools{display:flex;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:8;max-width:none;align-items:center;padding:6px;gap:6px;box-shadow:0 10px 28px rgba(0,0,0,.22)}
 .ltools .lbar{font:600 11px var(--f-lyric);color:var(--ui-muted);padding:0 6px 0 3px;white-space:nowrap;unicode-bidi:plaintext}
 .tail{position:relative}
 .lhandle{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:24px;height:20px;padding:0;border-radius:6px;font:700 14px/1 var(--f-chord);background:var(--ui-bg);color:var(--ui-muted);border:1px solid var(--ui-line);cursor:pointer}
@@ -709,19 +713,12 @@ function render(focus){
       });
       h += `<div class="tail" style="grid-column:${nb+1}">${ln.pick ? `<span class="pick">⊛</span>` : ""}${ln.rep ? `<span class="rep">×${ln.rep}</span>` : ""}${ln.dyn ? hairpin(ln.dyn, dir) : ""}<button class="lhandle screen" data-act="tools" title="Line tools" aria-label="Line tools" aria-expanded="false">⋯</button></div>
         <div class="ltools screen"><span class="lbar"></span>
-          <button data-act="copybar" title="Copy the bar you last tapped: chords, words, strums and picking">⧉ Copy bar</button>
-          <button data-act="pastebar" title="Replace the bar you last tapped with the copied bar">⎘ Paste bar</button>
-          <button data-act="fingers" title="Right hand: show a p i m a row for this bar">p i m a</button>
-          <button data-act="pickbar" title="Left hand: show a 6-string tab for this bar">♪ Tab</button>
-          <button data-act="greyrest" title="Grey out unused slots from the selected slot (or after the last word) to the end of the line">▨ Grey rest</button>
-          <button data-act="ungrey" title="Make every slot in this line usable again">Un-grey</button>
-          <button data-act="pick" class="${ln.pick ? "on" : ""}" title="Finger-picking set at line end">⊛</button>
-          <button data-act="rep" title="Repeat count">×${ln.rep || 1}</button>
-          <button data-act="dyn" class="${ln.dyn ? "on" : ""}" title="Tap to cycle: fade out (dim.) → get louder (cresc.) → none">${ln.dyn === "cresc" ? "cresc. <" : "dim. >"}</button>
-          <button data-act="addbar">+ bar</button><button data-act="delbar">− bar</button>
-          <span class="rows"><span>Rows:</span><button data-act="rowst" class="${ln.hideSt ? "off" : ""}" title="Show or hide this line's stroke row (nothing is deleted)">Strokes</button><button data-act="rowch" class="${ln.hideCh ? "off" : ""}" title="Show or hide this line's chord row (nothing is deleted)">Chords</button><button data-act="lyrics" class="${ln.noLyric ? "off" : ""}" title="Show or hide this line's lyric row (nothing is deleted)">Lyrics</button></span>
-          <button data-act="dupline">Duplicate</button><button data-act="lineabove" title="Add a line above this one">+ line above</button><button data-act="newline" title="Add a line under this one">+ line below</button>
-          <button data-act="linepage" class="${ln.newPage ? "on" : ""}" title="Start a new sheet at this line">New page here</button><button data-act="delline">Delete</button>
+          <span class="tgrp"><button data-act="copybar" title="Copy the bar you tapped: chords, words, strums, picking">⧉ ${bi("Copy bar","کپی میز")}</button><button data-act="pastebar" title="Replace the bar you tapped with the copied bar">⎘ ${bi("Paste bar","چسباندن میز")}</button></span>
+          <span class="tgrp"><span class="tlab">${bi("Bar","میز")}</span><button data-act="fingers" class="tg" title="Right hand: a p i m a row for this bar">p i m a</button><button data-act="pickbar" class="tg" title="Left hand: a 6-string tab for this bar">♪ ${bi("Tab","تبلچر")}</button><button data-act="addbar">+ ${bi("bar","میز")}</button><button data-act="delbar">− ${bi("bar","میز")}</button></span>
+          <span class="tgrp"><span class="tlab">${bi("Rows","ردیف‌ها")}</span><button data-act="rowst" class="tg${ln.hideSt ? "" : " on"}" title="Show or hide this line's right-hand stroke row (nothing is deleted)">${bi("Strokes","ضربهٔ دست راست")}</button><button data-act="rowch" class="tg${ln.hideCh ? "" : " on"}" title="Show or hide this line's chord row (nothing is deleted)">${bi("Chords","آکورد")}</button><button data-act="lyrics" class="tg${ln.noLyric ? "" : " on"}" title="Show or hide this line's lyric row (nothing is deleted)">${bi("Lyrics","شعر")}</button></span>
+          <span class="tgrp"><span class="tlab">${bi("Line end","پایان خط")}</span><button data-act="pick" class="tg${ln.pick ? " on" : ""}" title="Finger-picking set at the end of the line">⊛</button><button data-act="rep" class="tg${ln.rep ? " on" : ""}" title="Repeat count: tap to change">×${ln.rep || 1} ${bi("repeat","تکرار")}</button><button data-act="dyn" class="tg${ln.dyn ? " on" : ""}" title="Tap to cycle: fade out (dim.) → get louder (cresc.) → none">${ln.dyn === "cresc" ? "cresc. <" : "dim. >"} ${bi("", ln.dyn === "cresc" ? "بلندتر" : "آرام‌تر")}</button></span>
+          <span class="tgrp"><button data-act="greyrest" title="Grey out unused slots from the slot you tapped (or after the last word) to the end of the line">▨ ${bi("Grey rest","خاکستری تا آخر")}</button><button data-act="ungrey" title="Make every slot in this line usable again">${bi("Un-grey","حذف خاکستری")}</button></span>
+          <span class="tgrp"><span class="tlab">${bi("Line","خط")}</span><button data-act="dupline">${bi("Duplicate","تکثیر")}</button><button data-act="lineabove" title="Add a line above this one">+ ${bi("above","بالا")}</button><button data-act="newline" title="Add a line under this one">+ ${bi("below","پایین")}</button><button data-act="linepage" class="tg${ln.newPage ? " on" : ""}" title="Start a new sheet at this line">${bi("New page here","صفحهٔ جدید")}</button><button data-act="delline" class="danger">${bi("Delete","حذف")}</button></span>
         </div></div>`;
       push(h);
     });
@@ -894,6 +891,7 @@ document.addEventListener("keydown", e => {
 }, true);
 /* picking bars */
 const hasNotes = x => Array.isArray(x.n) && x.n.some(v => v !== "" && v != null);
+const bi = (en, fa) => `${en}${fa ? `<span class="fa">${fa}</span>` : ""}`;
 /* p i m a (right hand) is on in a bar when switched on, and by default in a tab bar */
 const fingersOn = b => b.fg !== undefined ? !!b.fg : !!b.fp;
 function fingerCell(bar, x, id, col){
