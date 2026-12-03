@@ -714,8 +714,8 @@ function render(focus){
       h += `<div class="tail" style="grid-column:${nb+1}">${ln.pick ? `<span class="pick">⊛</span>` : ""}${ln.rep ? `<span class="rep">×${ln.rep}</span>` : ""}${ln.dyn ? hairpin(ln.dyn, dir) : ""}<button class="lhandle screen" data-act="tools" title="Line tools" aria-label="Line tools" aria-expanded="false">⋯</button></div>
         <div class="ltools screen"><span class="lbar"></span>
           <span class="tgrp"><button data-act="copybar" title="Copy the bar you tapped: chords, words, strums, picking">⧉ ${bi("Copy bar","کپی میز")}</button><button data-act="pastebar" title="Replace the bar you tapped with the copied bar">⎘ ${bi("Paste bar","چسباندن میز")}</button></span>
-          <span class="tgrp"><span class="tlab">${bi("Bar","میز")}</span><button data-act="fingers" class="tg" title="Right hand: a p i m a row for this bar">p i m a</button><button data-act="pickbar" class="tg" title="Left hand: a 6-string tab for this bar">♪ ${bi("Tab","تبلچر")}</button><button data-act="addbar">+ ${bi("bar","میز")}</button><button data-act="delbar">− ${bi("bar","میز")}</button></span>
-          <span class="tgrp"><span class="tlab">${bi("Rows","ردیف‌ها")}</span><button data-act="rowst" class="tg${ln.hideSt ? "" : " on"}" title="Show or hide this line's right-hand stroke row (nothing is deleted)">${bi("Strokes","ضربهٔ دست راست")}</button><button data-act="rowch" class="tg${ln.hideCh ? "" : " on"}" title="Show or hide this line's chord row (nothing is deleted)">${bi("Chords","آکورد")}</button><button data-act="lyrics" class="tg${ln.noLyric ? "" : " on"}" title="Show or hide this line's lyric row (nothing is deleted)">${bi("Lyrics","شعر")}</button></span>
+          <span class="tgrp"><span class="tlab">${bi("Bar","میز")}</span><button data-act="pickbar" class="tg" title="Left hand: a 6-string tab for this bar">♪ ${bi("Tab","تبلچر")}</button><button data-act="addbar">+ ${bi("bar","میز")}</button><button data-act="delbar">− ${bi("bar","میز")}</button></span>
+          <span class="tgrp"><span class="tlab">${bi("Rows","ردیف‌ها")}</span><button data-act="rowst" class="tg${ln.hideSt ? "" : " on"}" title="Show or hide this line's right-hand stroke row (nothing is deleted)">${bi("Strokes","ضربهٔ دست راست")}</button><button data-act="fingers" class="tg${ln.bars.some(fingersOn)?" on":""}" title="Right hand: p i m a under every bar of this line (starts from the pattern at the top)">p i m a ${bi("","انگشت دست راست")}</button><button data-act="rowch" class="tg${ln.hideCh ? "" : " on"}" title="Show or hide this line's chord row (nothing is deleted)">${bi("Chords","آکورد")}</button><button data-act="lyrics" class="tg${ln.noLyric ? "" : " on"}" title="Show or hide this line's lyric row (nothing is deleted)">${bi("Lyrics","شعر")}</button></span>
           <span class="tgrp"><span class="tlab">${bi("Line end","پایان خط")}</span><button data-act="pick" class="tg${ln.pick ? " on" : ""}" title="Finger-picking set at the end of the line">⊛</button><button data-act="rep" class="tg${ln.rep ? " on" : ""}" title="Repeat count: tap to change">×${ln.rep || 1} ${bi("repeat","تکرار")}</button><button data-act="dyn" class="tg${ln.dyn ? " on" : ""}" title="Tap to cycle: fade out (dim.) → get louder (cresc.) → none">${ln.dyn === "cresc" ? "cresc. <" : "dim. >"} ${bi("", ln.dyn === "cresc" ? "بلندتر" : "آرام‌تر")}</button></span>
           <span class="tgrp"><button data-act="greyrest" title="Grey out unused slots from the slot you tapped (or after the last word) to the end of the line">▨ ${bi("Grey rest","خاکستری تا آخر")}</button><button data-act="ungrey" title="Make every slot in this line usable again">${bi("Un-grey","حذف خاکستری")}</button></span>
           <span class="tgrp"><span class="tlab">${bi("Line","خط")}</span><button data-act="dupline">${bi("Duplicate","تکثیر")}</button><button data-act="lineabove" title="Add a line above this one">+ ${bi("above","بالا")}</button><button data-act="newline" title="Add a line under this one">+ ${bi("below","پایین")}</button><button data-act="linepage" class="tg${ln.newPage ? " on" : ""}" title="Start a new sheet at this line">${bi("New page here","صفحهٔ جدید")}</button><button data-act="delline" class="danger">${bi("Delete","حذف")}</button></span>
@@ -1165,13 +1165,10 @@ function sheetClick(e){
       });
       break;
     }
-    case "fingers": {
-      const key = lastBar && lastBar.startsWith(`${s}.${l}.`) ? lastBar : null;
-      if (!key){ toast("Tap inside the bar you want first, then press p i m a."); return; }
-      const bar = ln.bars[+key.split(".")[2]]; bar.fg = !fingersOn(bar);
-      if (bar.fg === !!bar.fp) delete bar.fg;                 // back to the default for this bar
-      if (fingersOn(bar)) seedFingers(bar);
-      render(); const f = document.querySelector(`[data-fg="${key}.0"]`); if (f) f.focus(); return;
+    case "fingers": {                                         // whole line: every bar on, or every bar off
+      const on = !ln.bars.some(fingersOn);
+      ln.bars.forEach(b => { b.fg = on; if (b.fg === !!b.fp) delete b.fg; if (on) seedFingers(b); });
+      break;
     }
     case "ungrey": ln.bars.forEach(b => b.slots.forEach(x => delete x.g)); break;
     case "pick": ln.pick = !ln.pick; break;
@@ -1215,8 +1212,7 @@ function syncTools(ml){
   const fa = S.lang === "fa";
   ml.querySelector(".lbar").textContent = key ? (fa ? `میز ${+key.split(".")[2] + 1}:` : `Bar ${+key.split(".")[2] + 1}:`) : (fa ? "اول روی یک میز بزنید" : "Tap a bar first");
   ml.querySelector("[data-act=pickbar]")?.classList.toggle("on", !!bar?.fp);
-  ml.querySelector("[data-act=fingers]")?.classList.toggle("on", !!bar && fingersOn(bar));
-  ml.querySelectorAll("[data-act=pickbar],[data-act=fingers],[data-act=copybar],[data-act=pastebar]").forEach(b => b.disabled = !key);
+  ml.querySelectorAll("[data-act=pickbar],[data-act=copybar],[data-act=pastebar]").forEach(b => b.disabled = !key);
 }
 function openTools(ml){ closeTools(); ml.classList.add("open"); ml.querySelector(".lhandle")?.setAttribute("aria-expanded", "true"); syncTools(ml); }
 page.addEventListener("pointerdown", () => setTimeout(() => syncTools(document.querySelector(".mline.open"))), true);
