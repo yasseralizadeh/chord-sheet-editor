@@ -23,6 +23,8 @@
   --ui-bg:#e9e7e2; --ui-panel:#f8f7f4; --ui-fg:#22252b; --ui-muted:#6c6f76; --ui-line:#d4d1ca; --ui-accent:#8a2b2b; --ui-hover:rgba(138,43,43,.07);
   --paper:#ffffff; --ink:#1b1d22; --ink-soft:#5d6068; --rule:#2a2c31; --grid:#cfccc5; --off:#e6e3dd;
   --chord:#8a2b2b; --delay:#b0702a;
+  --lh:#8a2b2b;   /* left hand: chords, frets, string numbers, barre */
+  --rh:#1f5a9e;   /* right hand: strums, pick direction, accents, p i m a */
   --f-lyric:"Vazirmatn", Tahoma, sans-serif;
   --f-display:"Lalezar", "Vazirmatn", sans-serif;
   --f-chord:"Barlow Condensed", "Arial Narrow", sans-serif;
@@ -87,7 +89,7 @@ body.pdf .sec-label.untitled{display:none}
 .meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font:500 10pt var(--f-lyric);color:var(--ink-soft);align-items:center}
 .meta b{font:700 11.5pt var(--f-chord);color:var(--ink);direction:ltr;unicode-bidi:isolate}
 .strumkey{display:inline-flex;border:1px solid var(--grid);border-radius:3px;overflow:hidden}
-.strumkey button{all:unset;width:16px;text-align:center;font:600 10pt/17px var(--f-chord);color:var(--ink);cursor:pointer}
+.strumkey button{all:unset;width:16px;text-align:center;font:600 10pt/17px var(--f-chord);color:var(--rh);cursor:pointer}
 .strumkey button.beat{background:#f1efea}
 .strumkey button:hover{background:#f3e3df}
 .strumkey button:focus-visible{outline:2px solid var(--chord)}
@@ -123,10 +125,10 @@ body.pdf .sec-label.untitled{display:none}
 .lyr.off{z-index:0}
 .lyr.off{border-radius:0}
 .lyr.off:hover{background:#dcd8d0}
-.strum{grid-row:st / span 1;border-bottom:1px solid var(--grid);font:600 8.5pt/12px var(--f-chord);text-align:center;color:var(--ink-soft)}
+.strum{grid-row:st / span 1;border-bottom:1px solid var(--grid);font:600 8.5pt/12px var(--f-chord);text-align:center;color:#9a968e}
 .strum.beat{border-inline-start:1px solid var(--grid)}
 .strum.first{border-inline-start:0}
-.strum.on{color:var(--ink)}
+.strum.on{color:var(--rh)}
 .strum.off{color:#a9a59d}
 .mline.nolyric .lyr{display:none}
 .mline.nolyric{--ly:0px}
@@ -142,25 +144,27 @@ body.pdf .sec-label.untitled{display:none}
 .mark:hover{background:var(--ui-hover)}
 .mark.ital{font-style:italic;font-family:Georgia,"Times New Roman",serif;font-weight:700}
 .mark svg{display:block}
+.mark.lh{color:var(--lh)}
+.pk-sym{font-family:"Barlow Condensed","Apple Symbols","Segoe UI Symbol","DejaVu Sans",sans-serif;font-weight:700}
 .mark.secmark{font:700 10pt/1.2 var(--f-lyric);border:1px solid var(--ink);border-radius:3px;padding:0 5px;background:var(--paper)}
 .sign.secsign{font:600 13px var(--f-lyric)}
 .fgc{display:flex;justify-content:center;align-items:center;min-width:0}
 .fgc input,.tn input{border:0;margin:0;padding:0;background:transparent;outline:none;-webkit-appearance:none;appearance:none;text-align:center;direction:ltr;border-radius:2px}
-.fgc input{width:100%;height:13px;font:italic 700 9pt/13px var(--f-chord);color:var(--chord)}
+.fgc input{width:100%;height:13px;font:italic 700 9pt/13px var(--f-chord);color:var(--rh)}
 .tabc{display:flex;flex-direction:column;min-width:0}
 .tn{position:relative;flex:1 1 0;display:flex;justify-content:center;align-items:center;min-height:0}
 .tn::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid #8f8b83}
-.tn input{position:relative;z-index:1;width:100%;max-width:20px;height:9px;font:700 8.5pt/9px var(--f-chord);color:var(--ink)}
+.tn input{position:relative;z-index:1;width:100%;max-width:20px;height:9px;font:700 8.5pt/9px var(--f-chord);color:var(--lh)}
 .tn input:not(:placeholder-shown){background:var(--paper);width:calc(var(--d,1) * .56em + 2px)}
 .fgc input:hover,.tn input:hover{background:var(--ui-hover)}
 .fgc input:focus,.tn input:focus{background:#f3dcd7;box-shadow:0 0 0 1px var(--chord)}
-.fgc .nv,.tn .nv{display:none;position:relative;z-index:1;background:var(--paper);padding:0 .5px;font:700 8.5pt/9px var(--f-chord);color:var(--ink);direction:ltr}
-.fgc .nv{font:italic 700 9pt/13px var(--f-chord);color:var(--chord)}
+.fgc .nv,.tn .nv{display:none;position:relative;z-index:1;background:var(--paper);padding:0 .5px;font:700 8.5pt/9px var(--f-chord);color:var(--lh);direction:ltr}
+.fgc .nv{font:italic 700 9pt/13px var(--f-chord);color:var(--rh)}
 .fgc .nv:empty,.tn .nv:empty{display:none!important}
 .strum.pk{cursor:pointer}
 .strum.pk:hover{background:var(--ui-hover)}
 .strum.own{background:rgba(138,43,43,.05)}          /* changed in this bar only (screen) */
-.acc{font-weight:900;font-size:1.4em;line-height:.8;color:var(--ink);-webkit-text-stroke:.7px currentColor}
+.acc{font-weight:900;font-size:1.4em;line-height:.8;color:var(--rh);-webkit-text-stroke:.7px currentColor}
 @media print{.strum.own{background:none}}
 body.pdf .strum.own{background:none}
 .strum.pkn{color:transparent}
@@ -194,7 +198,7 @@ body.pdf .strum.own{background:none}
 .pfoot .site:hover{color:var(--chord);text-decoration:underline}
 
 .legend{position:absolute;left:.6in;right:.6in;bottom:.56in;padding-top:6px;border-top:1px solid var(--rule);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 18px;font:400 8pt/1.45 var(--f-lyric);color:var(--ink-soft)}
-.legend .sym{display:inline-block;min-width:20px;font:700 12pt var(--f-chord);color:var(--chord);text-align:center}
+.legend .sym{display:inline-block;min-width:20px;font:700 12pt var(--f-chord);color:var(--chord);text-align:center;direction:ltr;unicode-bidi:isolate;margin:0 5px;white-space:nowrap;word-spacing:.18em}
 .legend .sym.d{color:var(--delay)}
 .legend .sym.g{display:inline-block;min-width:0;width:18px;height:11px;background:var(--off);vertical-align:-1px;margin-inline-end:3px}
 .legend .en{display:block;direction:ltr;text-align:left;font-size:8pt;opacity:.85}
@@ -388,7 +392,8 @@ const SHARP = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 const FLAT  = ["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
 const QUAL = ["","m","7","m7","maj7","sus2","sus4","add9","6","m6","9","dim","aug","5"];
 const SHAPES = {Em:"022000",E:"022100",E7:"020100",Em7:"022030",D:"xx0232",Dm:"xx0231",D7:"xx0212",G:"320003",G7:"320001",Am:"x02210",A:"x02220",A7:"x02020",Am7:"x02010",C:"x32010",C7:"x32310",Cmaj7:"x32000",B7:"x21202",Bm:"x24432",F:"133211",Fmaj7:"xx3210",Dsus4:"xx0233",Dsus2:"xx0230",Asus4:"x02230",Asus2:"x02200",Esus4:"022200"};
-const ARROW = {D:"↓",U:"↑"};
+const ARROW = {D:"↓",U:"↑",N:"⊓",V:"V"};   // ↓↑ strums; ⊓ V single notes picked down / up
+const NEXT_STROKE = {D:"U", U:"N", N:"V", V:"-", "-":"D"};   // tap order: ↓ → ↑ → ⊓ → V → · → ↓
 const ZWJ = "‍";
 const OWNER = "© YasserAlizadeh";
 const SITE = "https://affectionatealien.ai/";
@@ -695,7 +700,10 @@ function render(focus){
   if (dyns.has("cresc")) lg.push(`<div><span class="sym">${hairpin("cresc", dir, true)}</span><span class="fa">کرشندو: هر بار بلندتر.</span><span class="en">Crescendo: louder with each repeat.</span></div>`);
   const anyAcc = (S.acc || []).some(Boolean) || allSlots().some(x => x.a);
   if (anyAcc) lg.push(`<div><span class="sym"><b class="acc">↓</b></span><span class="fa">پیکان پررنگ = تأکید (اکسنت): آن ضربه را محکم‌تر بزنید.</span><span class="en">Bold arrow = accent: strike that strum harder.</span></div>`);
-  if (anyPickBar) lg.push(`<div><span class="sym t">p i m a</span><span class="fa">میز انگشتی: شش خط = شش سیم (خط بالا سیم ۱، می زیر)؛ عدد = شمارهٔ دستان؛ p شست، i اشاره، m میانی، a حلقه.</span><span class="en">Picking bar: six lines = six strings (top = 1st string, high E); numbers = frets; p thumb, i index, m middle, a ring.</span></div>`);
+  const strokes = new Set([...S.strum, ...allSlots().map(x => x.s).filter(Boolean)]);
+  if (strokes.has("N") || strokes.has("V")) lg.push(`<div><span class="sym" style="color:var(--rh)">⊓ V</span><span class="fa">تک‌نت با مضراب: ⊓ رو به پایین، V رو به بالا.</span><span class="en">Single notes with a pick: ⊓ down, V up.</span></div>`);
+  lg.push(`<div><span class="sym"><span style="color:var(--rh)">■</span><span style="color:var(--lh)">■</span></span><span class="fa">آبی = دست راست (زخمه، p i m a)؛ قرمز = دست چپ (آکورد، دستان، شماره سیم).</span><span class="en">Blue = right hand (strokes, p i m a); red = left hand (chords, frets, string numbers).</span></div>`);
+  if (anyPickBar) lg.push(`<div><span class="sym t" style="color:var(--rh)">p i m a</span><span class="fa">میز انگشتی: شش خط = شش سیم (خط بالا سیم ۱، می زیر)؛ عدد = شمارهٔ دستان؛ p شست، i اشاره، m میانی، a حلقه.</span><span class="en">Picking bar: six lines = six strings (top = 1st string, high E); numbers = frets; p thumb, i index, m middle, a ring.</span></div>`);
   if (anyOff) lg.push(`<div><span class="sym g"></span><span class="fa">خانه‌های خاکستری: نواخته نمی‌شوند. مصرع بعد از خط بعد شروع می‌شود.</span><span class="en">Grey slots: not played. The next line of the poem starts on the next line.</span></div>`);
   LEGEND = `<div class="legend">${lg.join("")}</div>`;     // repeated at the foot of every sheet
 
@@ -1039,7 +1047,7 @@ function sheetClick(e){
       if (want === !!S.acc?.[k]) delete x.a; else x.a = want;      // only store what differs from the pattern
       render(); toast(want ? "Accent on: strike this strum harder." : "Accent off."); return;
     }
-    x.s = {D:"U", U:"-", "-":"D"}[cur] || "D"; delete x.pr; render(); return;
+    x.s = NEXT_STROKE[cur] || "D"; delete x.pr; render(); return;
   }
   const off = e.target.closest("[data-off]");
   if (off){ const id = off.dataset.off; slotOf(id).g = false; render({id, kind:"t", at:"start"}); return; }
@@ -1054,7 +1062,7 @@ function sheetClick(e){
       if (!S.acc.some(Boolean)) delete S.acc;
       render(); toast(S.acc?.[i] ? "Accent added to the pattern: every bar strikes this strum harder." : "Accent removed from the pattern."); return;
     }
-    arr[i] = {D:"U", U:"-", "-":"D"}[arr[i]] || "D"; S.strum = arr.join(""); render(); return;
+    arr[i] = NEXT_STROKE[arr[i]] || "D"; S.strum = arr.join(""); render(); return;
   }
   const a = b.dataset.act, ml = b.closest(".mline"), n = SLOTS[S.time];
   const s = +(b.dataset.s ?? ml?.dataset.s), l = +(ml?.dataset.l), sec = S.sections[s], ln = sec?.lines[l];
@@ -1368,10 +1376,11 @@ const SIGN_GROUPS = [
   ["Repeats and road map", ["|:",":|","1.","2.","@segno","@coda","D.C.","D.S.","Fine","To Coda"]]
 ];
 const ITAL = new Set(["pp","p","mp","mf","f","ff","rit.","accel.","a tempo"]);
+const isLeftHand = t => /^[①②③④⑤⑥]$/.test(t) || /^C½?[IVX]+$/.test(t);   // string numbers and barre
 const signHTML = t => t.startsWith("@") ? (SVG_SIGN[t.slice(1)] || "") : esc(t);
 function marksHTML(x, id, at, tabLine){
   return (x.m || []).map((m, i) => ({m, i})).filter(({m}) => (m.at === "b" && tabLine ? "b" : "t") === at)
-    .map(({m, i}) => `<span class="mark${ITAL.has(m.s) ? " ital" : ""}${m.sec ? " secmark" : ""}" data-mark="${id}|${i}" title="Drag to move · drag off the sheet to remove">${signHTML(m.s)}</span>`).join("");
+    .map(({m, i}) => `<span class="mark${ITAL.has(m.s) ? " ital" : ""}${m.sec ? " secmark" : ""}${isLeftHand(m.s) ? " lh" : ""}" data-mark="${id}|${i}" title="Drag to move · drag off the sheet to remove">${signHTML(m.s)}</span>`).join("");
 }
 let palLang = null;
 function buildPalette(){
