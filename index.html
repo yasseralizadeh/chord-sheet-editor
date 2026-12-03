@@ -117,7 +117,7 @@ body.pdf .fgkey.empty{display:none}
 .sec-tools{display:flex;gap:4px;direction:ltr}
 
 .mline{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr)) 30px;font-size:var(--lf,13.5pt);margin:0 0 7px}
-.bar{display:grid;grid-template-columns:repeat(var(--s),minmax(0,1fr));grid-template-rows:[mkt] var(--mkt,0px) [st] 13px [fg] var(--fg,0px) [ch] 20px [ly] var(--ly,28px) [mkb] var(--mkb,0px) [tb] var(--tb,0px);border-inline-start:1.5px solid var(--rule);min-width:0}
+.bar{display:grid;grid-template-columns:repeat(var(--s),minmax(0,1fr));grid-template-rows:[mkt] var(--mkt,0px) [st] var(--st,13px) [fg] var(--fg,0px) [ch] var(--ch,20px) [ly] var(--ly,28px) [mkb] var(--mkb,0px) [tb] var(--tb,0px);border-inline-start:1.5px solid var(--rule);min-width:0}
 .bar.last{border-inline-end:1.5px solid var(--rule)}
 .chordc{grid-row:ch / span 1;display:flex;align-items:flex-end;padding-inline-start:2px;min-width:0;overflow:visible;position:relative;z-index:2}
 .chordc .cv{display:none;font:700 14pt/20px var(--f-chord);color:var(--chord);direction:ltr;white-space:nowrap}
@@ -149,6 +149,16 @@ body.pdf .fgkey.empty{display:none}
 /* row order in every bar: strum, chord, lyric; picking bars add finger letters and a 6-line tab staff (top line = 1st string, high E) */
 .mline.tab{--tb:48px}
 .mline.hasfg{--fg:14px}
+.mline.nost{--st:0px}.mline.nost .strum{display:none}
+.mline.noch{--ch:0px}.mline.noch .chordc{display:none}
+@media print{.mline.chempty{--ch:0px}.mline.chempty .chordc{display:none}.mline.lyempty{--ly:0px}.mline.lyempty .lyr{display:none}}
+body.pdf .mline.chempty{--ch:0px}
+body.pdf .mline.chempty .chordc{display:none}
+body.pdf .mline.lyempty{--ly:0px}
+body.pdf .mline.lyempty .lyr{display:none}
+.ltools .rows{display:inline-flex;gap:3px;align-items:center;padding:0 4px;border-inline:1px solid var(--ui-line);margin:0 2px}
+.ltools .rows span{font:600 11px var(--f-lyric);color:var(--ui-muted)}
+.ltools .rows button.off{opacity:.55;text-decoration:line-through}
 @media print{.mline.fgempty{--fg:0px}.mline.fgempty .fgc{display:none}}
 body.pdf .mline.fgempty{--fg:0px}
 body.pdf .mline.fgempty .fgc{display:none}
@@ -677,7 +687,9 @@ function render(focus){
       const fgEmpty = fgLine && !ln.bars.some(b => fingersOn(b) && b.slots.some(x => x.f));
       const lm = ln.bars.flatMap(b => b.slots.flatMap(x => x.m || []));
       const hasB = tabLine && lm.some(m => m.at === "b"), hasT = lm.some(m => m.at !== "b" || !tabLine);
-      let h = `<div class="mline${ln.noLyric ? " nolyric" : ""}${tabLine ? " tab" : ""}${fgLine ? " hasfg" : ""}${fgEmpty ? " fgempty" : ""}${hasT ? " hasmkt" : ""}${hasB ? " hasmkb" : ""}" style="--n:${nb}" data-s="${si}" data-l="${li}">`;
+      const chEmpty = !ln.bars.some(b => b.slots.some(x => x.c));
+      const lyEmpty = !ln.bars.some(b => b.slots.some(x => x.t));
+      let h = `<div class="mline${ln.noLyric ? " nolyric" : ""}${ln.hideSt ? " nost" : ""}${ln.hideCh ? " noch" : ""}${chEmpty ? " chempty" : ""}${lyEmpty ? " lyempty" : ""}${tabLine ? " tab" : ""}${fgLine ? " hasfg" : ""}${fgEmpty ? " fgempty" : ""}${hasT ? " hasmkt" : ""}${hasB ? " hasmkb" : ""}" style="--n:${nb}" data-s="${si}" data-l="${li}">`;
       ln.bars.forEach((bar, bi) => {
         h += `<div class="bar${bi === ln.bars.length - 1 ? " last" : ""}${bar.fp ? " fp" : ""}" data-bar="${si}.${li}.${bi}" style="--s:${n};grid-column:${bi+1}">`;
         bar.slots.forEach((x, k) => {
@@ -707,7 +719,7 @@ function render(focus){
           <button data-act="rep" title="Repeat count">×${ln.rep || 1}</button>
           <button data-act="dyn" class="${ln.dyn ? "on" : ""}" title="Tap to cycle: fade out (dim.) → get louder (cresc.) → none">${ln.dyn === "cresc" ? "cresc. <" : "dim. >"}</button>
           <button data-act="addbar">+ bar</button><button data-act="delbar">− bar</button>
-          <button data-act="lyrics" class="${ln.noLyric ? "on" : ""}" title="Hide the lyric row (instrumental line)">Instrumental</button>
+          <span class="rows"><span>Rows:</span><button data-act="rowst" class="${ln.hideSt ? "off" : ""}" title="Show or hide this line's stroke row (nothing is deleted)">Strokes</button><button data-act="rowch" class="${ln.hideCh ? "off" : ""}" title="Show or hide this line's chord row (nothing is deleted)">Chords</button><button data-act="lyrics" class="${ln.noLyric ? "off" : ""}" title="Show or hide this line's lyric row (nothing is deleted)">Lyrics</button></span>
           <button data-act="dupline">Duplicate</button><button data-act="lineabove" title="Add a line above this one">+ line above</button><button data-act="newline" title="Add a line under this one">+ line below</button>
           <button data-act="linepage" class="${ln.newPage ? "on" : ""}" title="Start a new sheet at this line">New page here</button><button data-act="delline">Delete</button>
         </div></div>`;
@@ -735,7 +747,8 @@ function render(focus){
   const book = $("#page");
   book.dir = dir; book.lang = S.lang;
   book.innerHTML = sheets.map(blocks => pageHTML(blocks.join(""))).join("");
-  $("#after").innerHTML = `<div class="addsec"><button data-act="addend">+ line at the end</button><button class="addpage" data-act="addpage">+ New page</button></div>
+  const hiddenLines = S.sections.reduce((a, sc) => a + sc.lines.filter(x => x.hideSt || x.hideCh || x.noLyric).length, 0);
+  $("#after").innerHTML = `<div class="addsec"><button data-act="addend">+ line at the end</button><button class="addpage" data-act="addpage">+ New page</button>${hiddenLines ? `<button data-act="showall" title="Show every hidden stroke, chord and lyric row again">Show all hidden rows (${hiddenLines} ${hiddenLines === 1 ? "line" : "lines"})</button>` : ""}</div>
     <p class="aftnote">${S.lang === "fa" ? "برای برچسب بخش‌ها (مقدمه، بند، برگردان…) آن‌ها را از پنل ♯ Signs روی برگه بکشید." : "To label parts of the song (Intro, Verse, Chorus…), drag them from the ♯ Signs panel."}</p>`;
   decorate();
   paginate();
@@ -1160,7 +1173,10 @@ function sheetClick(e){
     case "dyn": ln.dyn = ({undefined:"dim", dim:"cresc", cresc:undefined})[ln.dyn]; if (!ln.dyn) delete ln.dyn; break;
     case "addbar": ln.bars.push(emptyBar(n)); break;
     case "delbar": if (ln.bars.length > 1) ln.bars.pop(); break;
-    case "lyrics": ln.noLyric = !ln.noLyric; break;
+    case "lyrics": ln.noLyric = !ln.noLyric; if (!ln.noLyric) delete ln.noLyric; break;
+    case "rowst": ln.hideSt = !ln.hideSt; if (!ln.hideSt) delete ln.hideSt; break;
+    case "rowch": ln.hideCh = !ln.hideCh; if (!ln.hideCh) delete ln.hideCh; break;
+    case "showall": S.sections.forEach(sc => sc.lines.forEach(x => { delete x.hideSt; delete x.hideCh; delete x.noLyric; })); break;
     case "dupline": sec.lines.splice(l + 1, 0, JSON.parse(JSON.stringify(ln))); break;
     case "newline": sec.lines.splice(l + 1, 0, emptyLine(ln.bars.length, n)); render({id:`${s}.${l + 1}.0.0`, kind:"t", at:"start"}); return;
     case "delline": sec.lines.splice(l, 1); if (!sec.lines.length) S.sections.splice(s, 1);
@@ -1452,16 +1468,19 @@ $("#signsclose").addEventListener("click", () => signsOpen(false));
 function anchors(){
   const pts = [];
   document.querySelectorAll("#page .mline").forEach(ml => {
-    const tab = ml.classList.contains("tab");
-    ml.querySelectorAll(".strum[data-ps], .strum.off").forEach(st => {
-      const bar = st.closest(".bar"), k = [...bar.querySelectorAll(".strum")].indexOf(st);
-      const id = `${bar.dataset.bar}.${k}`, r = st.getBoundingClientRect(), cx = r.left + r.width / 2;
-      const mkt = ml.classList.contains("hasmkt") ? r.top - (r.height * 16 / 13) / 2 : r.top - 5;
-      pts.push({x:cx, y:mkt, id, at:"t"});
-      if (tab){
-        const tb = bar.querySelectorAll(".tabc")[k]; if (!tb) return;
-        const tr = tb.getBoundingClientRect(), u = tr.height / 48;
-        pts.push({x:cx, y:ml.classList.contains("hasmkb") ? tr.top - 8 * u : tr.top - 4 * u, id, at:"b"});
+    const tab = ml.classList.contains("tab"), rtl = getComputedStyle(ml).direction === "rtl";
+    ml.querySelectorAll(".bar").forEach(bar => {
+      const r = bar.getBoundingClientRect(), u = r.width / (bar.offsetWidth || r.width);
+      const n = +getComputedStyle(bar).getPropertyValue("--s") || bar.querySelectorAll(".chordc").length, w = r.width / n;
+      const yTop = ml.classList.contains("hasmkt") ? r.top + 8 * u : r.top - 4 * u;
+      for (let k = 0; k < n; k++){
+        const cx = rtl ? r.right - (k + .5) * w : r.left + (k + .5) * w, id = `${bar.dataset.bar}.${k}`;
+        pts.push({x:cx, y:yTop, id, at:"t"});
+        if (tab){
+          const tb = bar.querySelectorAll(".tabc")[k]; if (!tb) continue;
+          const tr = tb.getBoundingClientRect();
+          pts.push({x:cx, y:ml.classList.contains("hasmkb") ? tr.top - 8 * u : tr.top - 4 * u, id, at:"b"});
+        }
       }
     });
   });

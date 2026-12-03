@@ -21,7 +21,8 @@ It runs entirely in the browser. Nothing is uploaded, and the single `index.html
 - Copy a bar and paste it onto another bar: chords, words, strums and picking
 - Tap any strum arrow to change it for that bar only
 - No fixed sections: label any line Intro, Verse, Chorus, Bridge, Solo or Outro by dragging the label from the Signs panel
-- Line tools: + line above / below, New page here, Duplicate, Delete
+- Line tools: + line above / below, New page here, Duplicate, Delete; Rows: hide or show a line's strokes, chords or lyrics (nothing is deleted)
+- Empty chord and lyric rows take no room on paper
 - Signs panel: drag string numbers, barre (C, C½ with fret), techniques (H, P, slide, vibrato, harmonic, P.M.), dynamics, fermata, repeats, segno, coda, D.C./D.S./Fine onto the sheet; they snap to the nearest slot
 - Colour by hand: right hand in blue (strums, ⊓ down / V up pick strokes, accents, p i m a), left hand in red (chords, frets, string numbers, barre); words in black
 - Accents: Shift+click a strum (or press and hold on a phone) to make it bold, in the pattern for every bar or in one bar
