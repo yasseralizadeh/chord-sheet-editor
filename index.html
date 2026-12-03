@@ -89,6 +89,18 @@ body.pdf .sec-label.untitled{display:none}
 .meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font:500 10pt var(--f-lyric);color:var(--ink-soft);align-items:center}
 .meta b{font:700 11.5pt var(--f-chord);color:var(--ink);direction:ltr;unicode-bidi:isolate}
 .strumkey{display:inline-flex;border:1px solid var(--grid);border-radius:3px;overflow:hidden}
+.rhk{display:inline-flex;align-items:flex-start;gap:5px}
+.rhstack{display:inline-flex;flex-direction:column;align-items:stretch}
+.fgkey{display:inline-flex;padding:0 1px}
+.fk{width:16px;display:flex;justify-content:center}
+.fk input{width:16px;height:15px;border:0;padding:0;margin:0;background:rgba(31,90,158,.06);text-align:center;font:italic 700 10pt/15px var(--f-chord);color:var(--rh);border-radius:2px;direction:ltr}
+.fk input::placeholder{color:rgba(31,90,158,.45);font-style:normal}
+.fk input:focus{outline:none;background:#dbe6f3}
+.fk .nv{display:none;font:italic 700 10pt/15px var(--f-chord);color:var(--rh)}
+@media print{.fk input{display:none}.fk .nv{display:inline}.fgkey.empty{display:none}}
+body.pdf .fk input{display:none}
+body.pdf .fk .nv{display:inline}
+body.pdf .fgkey.empty{display:none}
 .strumkey button{all:unset;width:16px;text-align:center;font:600 10pt/17px var(--f-chord);color:var(--rh);cursor:pointer}
 .strumkey button.beat{background:#f1efea}
 .strumkey button:hover{background:#f3e3df}
@@ -623,6 +635,7 @@ function migrateSections(o){
   });
 }
 function render(focus){
+  delete S.fgAll;
   migrateCredits(S);
   migrateSections(S);
   if (palLang !== null && palLang !== S.lang) buildPalette();
@@ -634,7 +647,7 @@ function render(focus){
   const anyPick = S.sections.some(s => s.lines.some(l => l.pick));
   const anyOff = allSlots().some(x => x.g);
   const anyPickBar = S.sections.some(s => s.lines.some(l => l.bars.some(b => b.fp)));
-  const anyFingers = S.sections.some(s => s.lines.some(l => l.bars.some(fingersOn)));
+  const anyFingers = S.sections.some(s => s.lines.some(l => l.bars.some(fingersOn))) || (S.fgPat || []).some(Boolean);
 
   /* each sheet is a flat list of blocks so long sheets can flow onto the next page */
   const sheets = [[]];
@@ -649,8 +662,7 @@ function render(focus){
       <span>${L.time} <b>${esc(S.time)}</b></span>
       ${S.key ? `<span>${L.key} <b>${esc(S.key)}</b></span>` : ""}
       ${S.capo ? `<span>${L.capo} <b>${esc(S.capo)}</b></span>` : ""}
-      <span>${L.strum} <span class="strumkey" title="Tap to change">${strum.map((x, i) => `<button class="${i % beat === 0 ? "beat" : ""}" data-strum="${i}" aria-label="slot ${i+1}${S.acc?.[i] ? ", accented" : ""}" title="Tap to change · Shift+click or hold for an accent">${arrowHTML(x, S.acc?.[i])}</button>`).join("")}</span></span>
-      <button class="fgall screen${S.fgAll ? " on" : ""}" data-act="fgall" title="Give every bar a p i m a row (empty rows don't print)">${S.fgAll ? "✓ " : "+ "}p i m a ${S.lang === "fa" ? "در همهٔ میزها" : "in every bar"}</button>
+      <span class="rhk">${L.strum} <span class="rhstack"><span class="strumkey" title="Tap to change">${strum.map((x, i) => `<button class="${i % beat === 0 ? "beat" : ""}" data-strum="${i}" aria-label="slot ${i+1}${S.acc?.[i] ? ", accented" : ""}" title="Tap to change · Shift+click or hold for an accent">${arrowHTML(x, S.acc?.[i])}</button>`).join("")}</span><span class="fgkey${(S.fgPat || []).some(Boolean) ? "" : " empty"}" title="Right-hand fingers for the pattern: p i m a">${strum.map((_, i) => `<span class="fk"><input data-fp="${i}" value="${esc(S.fgPat?.[i] || "")}" maxlength="1" placeholder="·" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="finger for slot ${i + 1}"><span class="nv">${esc(S.fgPat?.[i] || "")}</span></span>`).join("")}</span></span></span>
     </div>
     <div class="notes" contenteditable="${CE}" data-f="notes" data-ph="${L.notes}">${esc(S.notes)}</div>
   </div>
@@ -859,7 +871,7 @@ function hairpin(kind, dir, bare){
 const toLatinDigits = v => String(v).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0).replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660);
 document.addEventListener("keydown", e => {
   const el = e.target;
-  if (!(el.dataset?.c || el.dataset?.n || el.dataset?.fg || el.id === "key" || el.id === "capo")) return;
+  if (!(el.dataset?.c || el.dataset?.n || el.dataset?.fg || el.dataset?.fp || el.id === "key" || el.id === "capo")) return;
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || !/^[^\x00-\x7f]$/.test(e.key)) return;
   const m = (e.code || "").match(/^(Key|Digit|Numpad)([A-Z0-9])$/); if (!m) return;
   const c = m[1] === "Key" ? (e.shiftKey ? m[2] : m[2].toLowerCase()) : m[2];
@@ -870,7 +882,7 @@ document.addEventListener("keydown", e => {
 /* picking bars */
 const hasNotes = x => Array.isArray(x.n) && x.n.some(v => v !== "" && v != null);
 /* p i m a (right hand) is on in a bar when switched on, and by default in a tab bar */
-const fingersOn = b => b.fg !== undefined ? !!b.fg : (!!S.fgAll || !!b.fp);
+const fingersOn = b => b.fg !== undefined ? !!b.fg : !!b.fp;
 function fingerCell(bar, x, id, col){
   if (!fingersOn(bar)) return `<div class="fgc" style="grid-column:${col}"></div>`;
   return `<div class="fgc" style="grid-column:${col}"><input data-fg="${id}" value="${esc(x.f || "")}" maxlength="2" placeholder="·" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="right-hand finger"><span class="nv">${esc(x.f || "")}</span></div>`;
@@ -987,6 +999,7 @@ page.addEventListener("focusout", e => {
   if (el.dataset.t){ setTimeout(() => { decorate(); if (!document.activeElement?.dataset?.t) showKeybar(false); }); }
   if (el.dataset.c){ setTimeout(() => { if (acFor === el) acHide(); if (el.isConnected && normChord(el.value) !== slotOf(el.dataset.c).c){ slotOf(el.dataset.c).c = normChord(el.value); render(); } }, 0); }
   if (el.dataset.f || el.dataset.sec !== undefined){ setTimeout(() => { if (!el.matches(":focus")) render(); }, 0); }
+  if (el.dataset.fp !== undefined){ setTimeout(() => { if (document.activeElement?.dataset?.fp === undefined) render(); }, 0); }   // footnotes follow the finger pattern
 });
 page.addEventListener("input", e => {
   const el = e.target;
@@ -1012,6 +1025,17 @@ page.addEventListener("input", e => {
     const sc = document.querySelector(`[data-ps="${s}.${l}.${b}.${k}"]`);
 
     save(true);
+  }
+  else if (el.dataset.fp !== undefined){
+    const n = SLOTS[S.time], i = +el.dataset.fp;
+    const v = toLatinDigits(el.value).replace(/[حهپش]/g, c => ({"ح":"p","ه":"i","پ":"m","ش":"a"})[c]).trim().toLowerCase().slice(0, 1);
+    if (v !== el.value) el.value = v;
+    S.fgPat = Array.from({length:n}, (_, j) => S.fgPat?.[j] || ""); S.fgPat[i] = v;
+    if (!S.fgPat.some(Boolean)) delete S.fgPat;
+    if (el.nextElementSibling) el.nextElementSibling.textContent = v;
+    el.closest(".fgkey")?.classList.toggle("empty", !S.fgPat);
+    save(true);
+    if (v){ const nx = document.querySelector(`[data-fp="${i + 1}"]`); if (nx){ nx.focus(); nx.select(); } }
   }
   else if (el.dataset.fg){ const x = slotOf(el.dataset.fg);
     const fv = toLatinDigits(el.value).replace(/[حهپش]/g, c => ({"ح":"p","ه":"i","پ":"m","ش":"a"})[c]); if (fv !== el.value) el.value = fv;
@@ -1084,7 +1108,6 @@ function sheetClick(e){
   }
   const a = b.dataset.act, ml = b.closest(".mline"), n = SLOTS[S.time];
   const s = +(b.dataset.s ?? ml?.dataset.s), l = +(ml?.dataset.l), sec = S.sections[s], ln = sec?.lines[l];
-  if (a === "fgall"){ S.fgAll = !S.fgAll; if (!S.fgAll) delete S.fgAll; render(); return; }
   if (a === "tools"){ const was = ml.classList.contains("open"); closeTools(); if (!was){ openTools(ml); if (!lastBar?.startsWith(`${ml.dataset.s}.${ml.dataset.l}.`)){ lastBar = `${ml.dataset.s}.${ml.dataset.l}.0`; syncTools(ml); } } return; }
   switch (a){
     case "greyrest": {
@@ -1128,7 +1151,7 @@ function sheetClick(e){
       const key = lastBar && lastBar.startsWith(`${s}.${l}.`) ? lastBar : null;
       if (!key){ toast("Tap inside the bar you want first, then press p i m a."); return; }
       const bar = ln.bars[+key.split(".")[2]]; bar.fg = !fingersOn(bar);
-      if (bar.fg === (!!S.fgAll || !!bar.fp)) delete bar.fg;                 // back to the default for this bar
+      if (bar.fg === !!bar.fp) delete bar.fg;                 // back to the default for this bar
       render(); const f = document.querySelector(`[data-fg="${key}.0"]`); if (f) f.focus(); return;
     }
     case "ungrey": ln.bars.forEach(b => b.slots.forEach(x => delete x.g)); break;
@@ -1227,7 +1250,7 @@ $("#time").addEventListener("change", e => {
       extra.forEach(x => { if (x.t) last.t = (last.t ? last.t + " " : "") + x.t; if (x.c && !last.c) last.c = x.c; });
     }
   })));
-  S.time = e.target.value; S.strum = DEF_STRUM[S.time]; delete S.acc; render();
+  S.time = e.target.value; S.strum = DEF_STRUM[S.time]; delete S.acc; delete S.fgPat; render();
 });
 $("#key").addEventListener("input", e => acShow(e.target));
 $("#key").addEventListener("keydown", e => { if (!acKey(e) && e.key === "Enter"){ e.preventDefault(); commitChord(e.target); } });
