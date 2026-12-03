@@ -173,7 +173,13 @@ body.pdf .strum.own{background:none}
 .tail .rep{direction:ltr}
 
 .ltools{position:absolute;inset-inline-end:-6px;top:100%;z-index:3;display:none;flex-wrap:wrap;gap:3px;direction:ltr;background:var(--ui-panel);border:1px solid var(--ui-line);border-radius:7px;padding:3px;box-shadow:0 4px 14px rgba(0,0,0,.12);max-width:100%}
-.mline:hover .ltools,.mline:focus-within .ltools,.mline.act .ltools{display:flex}
+/* line tools open only from the ⋯ button at the end of a line, as a row under the line (covers nothing) */
+.mline.open .ltools{display:flex;position:static;grid-column:1 / -1;margin:5px 0 3px;box-shadow:none;max-width:none;align-items:center}
+.ltools .lbar{font:600 11px var(--f-lyric);color:var(--ui-muted);padding:0 6px 0 3px;white-space:nowrap;unicode-bidi:plaintext}
+.tail{position:relative}
+.lhandle{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:24px;height:20px;padding:0;border-radius:6px;font:700 14px/1 var(--f-chord);background:var(--ui-bg);color:var(--ui-muted);border:1px solid var(--ui-line);cursor:pointer}
+.lhandle:hover,.mline.open .lhandle{color:#fff;background:var(--ui-accent);border-color:var(--ui-accent)}
+@media (pointer:coarse){.lhandle{width:30px;height:26px;font-size:17px}}
 .ltools button,.sec-tools button,.after button{font:600 11px var(--f-lyric);padding:2px 7px;border-radius:5px;background:var(--ui-bg);color:var(--ui-fg)}
 .ltools button.on,.sec-tools button.on{background:var(--ui-accent);color:#fff;border-color:var(--ui-accent)}
 .after{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:22px;direction:ltr}
@@ -334,7 +340,7 @@ body.pdf .fgc .nv,body.pdf .tn .nv{display:inline}
     <kbd>Shift</kbd>+<kbd>Space</kbd> → a real space ·
     <kbd>Enter</kbd> → next line ·
     <kbd>Backspace</kbd> in an empty slot → back ·
-    Click a grey slot to use it again ·
+    Click a grey slot to use it again · <b>⋯</b> at the end of a line → line tools ·
     <kbd>Shift</kbd>+click a strum → accent ·
     <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd> undo, +<kbd>Shift</kbd> redo</p>
 </header>
@@ -661,11 +667,11 @@ function render(focus){
         });
         h += `</div>`;
       });
-      h += `<div class="tail" style="grid-column:${nb+1}">${ln.pick ? `<span class="pick">⊛</span>` : ""}${ln.rep ? `<span class="rep">×${ln.rep}</span>` : ""}${ln.dyn ? hairpin(ln.dyn, dir) : ""}</div>
-        <div class="ltools screen">
+      h += `<div class="tail" style="grid-column:${nb+1}">${ln.pick ? `<span class="pick">⊛</span>` : ""}${ln.rep ? `<span class="rep">×${ln.rep}</span>` : ""}${ln.dyn ? hairpin(ln.dyn, dir) : ""}<button class="lhandle screen" data-act="tools" title="Line tools" aria-label="Line tools" aria-expanded="false">⋯</button></div>
+        <div class="ltools screen"><span class="lbar"></span>
           <button data-act="copybar" title="Copy the bar you last tapped: chords, words, strums and picking">⧉ Copy bar</button>
           <button data-act="pastebar" title="Replace the bar you last tapped with the copied bar">⎘ Paste bar</button>
-          <button data-act="pickbar" class="${tabLine ? "on" : ""}" title="Turn the bar you last tapped into a finger-picking bar (tab), or back">♪ Picking bar</button>
+          <button data-act="pickbar" title="Turn the bar you last tapped into a finger-picking bar (tab), or back">♪ Picking bar</button>
           <button data-act="greyrest" title="Grey out unused slots from the selected slot (or after the last word) to the end of the line">▨ Grey rest</button>
           <button data-act="ungrey" title="Make every slot in this line usable again">Un-grey</button>
           <button data-act="pick" class="${ln.pick ? "on" : ""}" title="Finger-picking set at line end">⊛</button>
@@ -1039,7 +1045,7 @@ function sheetClick(e){
   if (off){ const id = off.dataset.off; slotOf(id).g = false; render({id, kind:"t", at:"start"}); return; }
   const b = e.target.closest("button"); if (!b) return;
   if (b.closest(".ltools")){                      // close the tool bar so it doesn't cover the next line
-    b.blur(); b.closest(".mline")?.classList.remove("act");
+    b.blur(); closeTools();
   }
   if (b.dataset.strum !== undefined){
     const n = SLOTS[S.time], arr = [...S.strum.padEnd(n, "-")].slice(0, n), i = +b.dataset.strum;
@@ -1052,6 +1058,7 @@ function sheetClick(e){
   }
   const a = b.dataset.act, ml = b.closest(".mline"), n = SLOTS[S.time];
   const s = +(b.dataset.s ?? ml?.dataset.s), l = +(ml?.dataset.l), sec = S.sections[s], ln = sec?.lines[l];
+  if (a === "tools"){ const was = ml.classList.contains("open"); closeTools(); if (!was){ openTools(ml); if (!lastBar?.startsWith(`${ml.dataset.s}.${ml.dataset.l}.`)){ lastBar = `${ml.dataset.s}.${ml.dataset.l}.0`; syncTools(ml); } } return; }
   switch (a){
     case "greyrest": {
       const inLine = lastLyr && lastLyr.startsWith(`${s}.${l}.`) ? lastLyr : null;
@@ -1120,12 +1127,21 @@ $("#after").addEventListener("click", sheetClick);
 const noteBar = e => { const b = e.target.closest?.(".bar"); if (b) lastBar = b.dataset.bar; };
 page.addEventListener("pointerdown", noteBar, true);
 page.addEventListener("focusin", noteBar, true);
-page.addEventListener("pointerdown", e => {
-  if (e.pointerType !== "touch") return;
-  const ml = e.target.closest(".mline");
-  document.querySelectorAll(".mline.act").forEach(m => { if (m !== ml) m.classList.remove("act"); });
-  ml?.classList.add("act");
-});
+/* line tools: one line at a time, opened with ⋯; the bar-specific buttons follow the bar you tapped */
+function closeTools(){ document.querySelectorAll(".mline.open").forEach(m => { m.classList.remove("open"); m.querySelector(".lhandle")?.setAttribute("aria-expanded", "false"); }); }
+function syncTools(ml){
+  if (!ml) return;
+  const key = lastBar && lastBar.startsWith(`${ml.dataset.s}.${ml.dataset.l}.`) ? lastBar : null;
+  const bar = key ? S.sections[ml.dataset.s].lines[ml.dataset.l].bars[+key.split(".")[2]] : null;
+  const fa = S.lang === "fa";
+  ml.querySelector(".lbar").textContent = key ? (fa ? `میز ${+key.split(".")[2] + 1}:` : `Bar ${+key.split(".")[2] + 1}:`) : (fa ? "اول روی یک میز بزنید" : "Tap a bar first");
+  ml.querySelector("[data-act=pickbar]")?.classList.toggle("on", !!bar?.fp);
+  ml.querySelectorAll("[data-act=pickbar],[data-act=copybar],[data-act=pastebar]").forEach(b => b.disabled = !key);
+}
+function openTools(ml){ closeTools(); ml.classList.add("open"); ml.querySelector(".lhandle")?.setAttribute("aria-expanded", "true"); syncTools(ml); }
+page.addEventListener("pointerdown", () => setTimeout(() => syncTools(document.querySelector(".mline.open"))), true);
+page.addEventListener("focusin", () => syncTools(document.querySelector(".mline.open")));
+document.addEventListener("pointerdown", e => { if (!e.target.closest?.(".mline.open, .lhandle, .dragghost, #toast")) closeTools(); }, true);
 
 /* ---------- on-screen key bar (phones/tablets) ---------- */
 const keybar = $("#keybar");
