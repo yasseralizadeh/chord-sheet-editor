@@ -72,7 +72,12 @@ button.primary{background:var(--ui-accent);border-color:var(--ui-accent);color:#
 
 .head{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:start;border-bottom:2px solid var(--rule);padding-bottom:8px}
 .title{font:400 30pt/1.15 var(--f-display);margin:0;min-width:3em}
-.subtitle{font:400 11.5pt/1.5 var(--f-lyric);color:var(--ink-soft);margin-top:2px;min-width:3em}
+.credits{display:flex;flex-wrap:wrap;gap:2px 22px;margin-top:3px;font:400 11.5pt/1.5 var(--f-lyric);color:var(--ink-soft)}
+.cr{display:inline-flex;gap:5px;align-items:baseline}
+.crl{font-weight:500;color:var(--ink-soft)}
+.crv{min-width:4em;color:var(--ink)}
+@media print{.cr.empty{display:none}}
+body.pdf .cr.empty{display:none}
 .meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font:500 10pt var(--f-lyric);color:var(--ink-soft);align-items:center}
 .meta b{font:700 11.5pt var(--f-chord);color:var(--ink);direction:ltr;unicode-bidi:isolate}
 .strumkey{display:inline-flex;border:1px solid var(--grid);border-radius:3px;overflow:hidden}
@@ -374,8 +379,8 @@ const OWNER = "© YasserAlizadeh";
 const SITE = "https://affectionatealien.ai/";
 const PAGE_IN = {w:8.5, h:11, limit:10.45};     // content must end above 10.45in (footer below)
 const LEX = {
-  fa:{key:"گام",time:"ریتم",capo:"کاپو",strum:"ریتم دست راست",title:"نام آهنگ",sub:"خواننده / شاعر",notes:"یادداشت اجرا…",sec:{intro:"موزیک",verse:"بند",chorus:"برگردان",bridge:"میان‌بند",solo:"تکنوازی",outro:"پایان"}},
-  en:{key:"Key",time:"Time",capo:"Capo",strum:"Strum",title:"Song title",sub:"Artist / poet",notes:"Performance notes…",sec:{intro:"Intro",verse:"Verse",chorus:"Chorus",bridge:"Bridge",solo:"Solo",outro:"Outro"}}
+  fa:{key:"گام",time:"ریتم",capo:"کاپو",strum:"ریتم دست راست",title:"نام آهنگ",singer:"خواننده",writer:"ترانه‌سرا",notes:"یادداشت اجرا…",sec:{intro:"موزیک",verse:"بند",chorus:"برگردان",bridge:"میان‌بند",solo:"تکنوازی",outro:"پایان"}},
+  en:{key:"Key",time:"Time",capo:"Capo",strum:"Strum",title:"Song title",singer:"Singer",writer:"Lyrics by",notes:"Performance notes…",sec:{intro:"Intro",verse:"Verse",chorus:"Chorus",bridge:"Bridge",solo:"Solo",outro:"Outro"}}
 };
 
 /* contenteditable="plaintext-only" where supported (keeps pasted text plain), else "true" */
@@ -408,7 +413,7 @@ let S;
 
 function newSong(lang = "fa"){
   const n = SLOTS["4/4"];
-  return {lang, title:"", subtitle:"", notes:"", time:"4/4", key:"Em", capo:"", strum:DEF_STRUM["4/4"], bpl:4,
+  return {lang, title:"", singer:"", writer:"", notes:"", time:"4/4", key:"Em", capo:"", strum:DEF_STRUM["4/4"], bpl:4,
     sections:[{name:LEX[lang].sec.verse, lines:[emptyLine(4, n), emptyLine(4, n)]}]};
 }
 
@@ -425,7 +430,7 @@ function demoSong(){
     return b;
   };
   const line = (specs, pick = false, rep = 0) => ({bars: specs.map(bar), pick, rep, noLyric: specs.every(x => typeof x === "string" && !x.includes("|"))});
-  return {lang:"fa", title:"الا یا ایها الساقی", subtitle:"حافظ — غزل ۱ · نمونه", notes:"ورود آواز در میزهای ستاره‌دار با تأخیر نسبت به شروع آکورد", time:"4/4", key:"Em", capo:"", strum:"D-DU-UDU", bpl:4,
+  return {lang:"fa", title:"الا یا ایها الساقی", singer:"", writer:"حافظ — غزل ۱ · نمونه", notes:"ورود آواز در میزهای ستاره‌دار با تأخیر نسبت به شروع آکورد", time:"4/4", key:"Em", capo:"", strum:"D-DU-UDU", bpl:4,
     sections:[
       {name:"موزیک", lines:[line(["Em","D","G","G"], false, 2)]},
       {name:"بند", lines:[
@@ -447,7 +452,7 @@ function demoEN(){
     const bar = emptyBar(6); Object.assign(bar.slots[0], {c, t:a, j:ja}); Object.assign(bar.slots[4], {t:b, j:jb}); return bar;
   };
   const line = (bars, o = {}) => ({bars, pick:false, rep:0, ...o});
-  return {lang:"en", title:"Amazing Grace", subtitle:"John Newton, 1779 · traditional melody", time:"3/4", key:"G", capo:"", strum:"D-DUDU", bpl:4,
+  return {lang:"en", title:"Amazing Grace", singer:"", writer:"John Newton, 1779 · traditional melody", time:"3/4", key:"G", capo:"", strum:"D-DUDU", bpl:4,
     notes:"Words in a bar’s last slot are pickups, sung on beat 3 before the next chord.",
     sections:[
       {name:"Intro", lines:[ line([B("G"), B("G"), B("D"), B("D", "", "A", false, true)]) ]},
@@ -565,7 +570,22 @@ function chordSVG(name){
 const allSlots = () => S.sections.flatMap(s => s.lines.flatMap(l => l.bars.flatMap(b => b.slots)));
 
 /* ---------- render ---------- */
+/* older songs kept singer and writer on one "subtitle" line, e.g. "خواننده: حبیب / ترانه سرا: …" */
+function migrateCredits(o){
+  if (o.subtitle === undefined) return;
+  const rest = [];
+  for (const part of String(o.subtitle).split(/\s*[\/|]\s*/)){
+    let m;
+    if ((m = part.match(/^(خواننده|singer|artist)\s*[:：]\s*(.*)$/i))) o.singer = o.singer || m[2].trim();
+    else if ((m = part.match(/^(ترانه[\s\u200c]*سرا|شاعر|lyrics?(\s*by)?|poet|writer)\s*[:：]\s*(.*)$/i))) o.writer = o.writer || m[m.length - 1].trim();
+    else if (part.trim()) rest.push(part.trim());
+  }
+  if (rest.length) o.writer = o.writer ? o.writer + " · " + rest.join(" · ") : rest.join(" / ");
+  o.singer = o.singer || ""; o.writer = o.writer || "";
+  delete o.subtitle;
+}
 function render(focus){
+  migrateCredits(S);
   const L = LEX[S.lang], dir = S.lang === "fa" ? "rtl" : "ltr", n = SLOTS[S.time], beat = BEAT[S.time];
   const strum = [...S.strum.padEnd(n, "-")].slice(0, n);
   const used = [...new Set(allSlots().map(x => x.c.replace("*","")).filter(Boolean))];
@@ -580,7 +600,10 @@ function render(focus){
   const push = b => sheets[sheets.length - 1].push(b);
   push(`<div class="head"><div>
     <h1 class="title" contenteditable="${CE}" data-f="title" data-ph="${L.title}">${esc(S.title)}</h1>
-    <div class="subtitle" contenteditable="${CE}" data-f="subtitle" data-ph="${L.sub}">${esc(S.subtitle)}</div>
+    <div class="credits">
+      <span class="cr${S.singer ? "" : " empty"}"><span class="crl">${L.singer}:</span><span class="crv" contenteditable="${CE}" data-f="singer" data-ph="—">${esc(S.singer || "")}</span></span>
+      <span class="cr${S.writer ? "" : " empty"}"><span class="crl">${L.writer}:</span><span class="crv" contenteditable="${CE}" data-f="writer" data-ph="—">${esc(S.writer || "")}</span></span>
+    </div>
     <div class="meta">
       <span>${L.time} <b>${esc(S.time)}</b></span>
       ${S.key ? `<span>${L.key} <b>${esc(S.key)}</b></span>` : ""}
