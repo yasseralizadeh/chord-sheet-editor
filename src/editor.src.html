@@ -105,7 +105,7 @@ body.pdf .sec-label.untitled{display:none}
 .sec-tools{display:flex;gap:4px;direction:ltr}
 
 .mline{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr)) 30px;font-size:var(--lf,13.5pt);margin:0 0 7px}
-.bar{display:grid;grid-template-columns:repeat(var(--s),minmax(0,1fr));grid-template-rows:[mkt] var(--mkt,0px) [st] 13px [ch] 20px [ly] var(--ly,28px) [mkb] var(--mkb,0px) [fg] var(--fg,0px) [tb] var(--tb,0px);border-inline-start:1.5px solid var(--rule);min-width:0}
+.bar{display:grid;grid-template-columns:repeat(var(--s),minmax(0,1fr));grid-template-rows:[mkt] var(--mkt,0px) [st] 13px [fg] var(--fg,0px) [ch] 20px [ly] var(--ly,28px) [mkb] var(--mkb,0px) [tb] var(--tb,0px);border-inline-start:1.5px solid var(--rule);min-width:0}
 .bar.last{border-inline-end:1.5px solid var(--rule)}
 .chordc{grid-row:ch / span 1;display:flex;align-items:flex-end;padding-inline-start:2px;min-width:0;overflow:visible;position:relative;z-index:2}
 .chordc .cv{display:none;font:700 14pt/20px var(--f-chord);color:var(--chord);direction:ltr;white-space:nowrap}
@@ -129,11 +129,14 @@ body.pdf .sec-label.untitled{display:none}
 .strum.beat{border-inline-start:1px solid var(--grid)}
 .strum.first{border-inline-start:0}
 .strum.on{color:var(--rh)}
+.strum svg.pinch,.strumkey svg.pinch{display:inline-block;vertical-align:-1px}
+.acc svg.pinch{width:13px;height:13px}
 .strum.off{color:#a9a59d}
 .mline.nolyric .lyr{display:none}
 .mline.nolyric{--ly:0px}
 /* row order in every bar: strum, chord, lyric; picking bars add finger letters and a 6-line tab staff (top line = 1st string, high E) */
-.mline.tab{--fg:13px;--tb:48px}
+.mline.tab{--tb:48px}
+.mline.hasfg{--fg:14px}
 .fgc{grid-row:fg / span 1}
 .tabc{grid-row:tb / span 1}
 .mline.hasmkt{--mkt:16px}
@@ -392,8 +395,8 @@ const SHARP = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 const FLAT  = ["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
 const QUAL = ["","m","7","m7","maj7","sus2","sus4","add9","6","m6","9","dim","aug","5"];
 const SHAPES = {Em:"022000",E:"022100",E7:"020100",Em7:"022030",D:"xx0232",Dm:"xx0231",D7:"xx0212",G:"320003",G7:"320001",Am:"x02210",A:"x02220",A7:"x02020",Am7:"x02010",C:"x32010",C7:"x32310",Cmaj7:"x32000",B7:"x21202",Bm:"x24432",F:"133211",Fmaj7:"xx3210",Dsus4:"xx0233",Dsus2:"xx0230",Asus4:"x02230",Asus2:"x02200",Esus4:"022200"};
-const ARROW = {D:"↓",U:"↑",N:"⊓",V:"V"};   // ↓↑ strums; ⊓ V single notes picked down / up
-const NEXT_STROKE = {D:"U", U:"N", N:"V", V:"-", "-":"D"};   // tap order: ↓ → ↑ → ⊓ → V → · → ↓
+const ARROW = {D:"↓",U:"↑",N:"⊓",V:"V",B:`<svg class="pinch" width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"><path d="M1.5 9.5V1.5h8v8"/><path d="M2.2 2.8 5.5 9.6 8.8 2.8" stroke-width="1.3"/></svg>`};   // ↓↑ strums; ⊓ V single notes picked down / up
+const NEXT_STROKE = {D:"U", U:"N", N:"V", V:"B", B:"-", "-":"D"};   // tap order: ↓ → ↑ → ⊓ → V → ⊓V (pinch) → · → ↓
 const ZWJ = "‍";
 const OWNER = "© YasserAlizadeh";
 const SITE = "https://affectionatealien.ai/";
@@ -624,6 +627,7 @@ function render(focus){
   const anyPick = S.sections.some(s => s.lines.some(l => l.pick));
   const anyOff = allSlots().some(x => x.g);
   const anyPickBar = S.sections.some(s => s.lines.some(l => l.bars.some(b => b.fp)));
+  const anyFingers = S.sections.some(s => s.lines.some(l => l.bars.some(fingersOn)));
 
   /* each sheet is a flat list of blocks so long sheets can flow onto the next page */
   const sheets = [[]];
@@ -649,9 +653,10 @@ function render(focus){
     sec.lines.forEach((ln, li) => {
       if (ln.newPage && sheets[sheets.length - 1].length > (sheets.length === 1 ? 1 : 0)) sheets.push([]);
       const tabLine = ln.bars.some(b => b.fp);
+      const fgLine = ln.bars.some(fingersOn);
       const lm = ln.bars.flatMap(b => b.slots.flatMap(x => x.m || []));
       const hasB = tabLine && lm.some(m => m.at === "b"), hasT = lm.some(m => m.at !== "b" || !tabLine);
-      let h = `<div class="mline${ln.noLyric ? " nolyric" : ""}${tabLine ? " tab" : ""}${hasT ? " hasmkt" : ""}${hasB ? " hasmkb" : ""}" style="--n:${nb}" data-s="${si}" data-l="${li}">`;
+      let h = `<div class="mline${ln.noLyric ? " nolyric" : ""}${tabLine ? " tab" : ""}${fgLine ? " hasfg" : ""}${hasT ? " hasmkt" : ""}${hasB ? " hasmkb" : ""}" style="--n:${nb}" data-s="${si}" data-l="${li}">`;
       ln.bars.forEach((bar, bi) => {
         h += `<div class="bar${bi === ln.bars.length - 1 ? " last" : ""}${bar.fp ? " fp" : ""}" data-bar="${si}.${li}.${bi}" style="--s:${n};grid-column:${bi+1}">`;
         bar.slots.forEach((x, k) => {
@@ -660,13 +665,10 @@ function render(focus){
           h += off
             ? `<div class="lyr off" style="grid-column:${col}" data-off="${id}" title="Unused — tap to use again"></div>`
             : `<div class="lyr" style="grid-column:${col}" contenteditable="${CE}" data-t="${id}">${esc(x.t)}</div>`;
-          if (tabLine) h += pickCells(bar, x, id, col);
+          if (fgLine) h += fingerCell(bar, x, id, col);
+          if (tabLine) h += tabCell(bar, x, id, col);
           if (hasT) h += `<div class="mk" style="grid-column:${col}">${marksHTML(x, id, "t", tabLine)}</div>`;
           if (hasB) h += `<div class="mk b" style="grid-column:${col}">${marksHTML(x, id, "b", tabLine)}</div>`;
-          if (bar.fp){
-            const st = x.s || strum[k], notes = hasNotes(x);
-            h += `<div class="strum pk${k % beat === 0 ? " beat" : ""}${k === 0 ? " first" : ""}${ARROW[st] ? " on" : ""}${notes ? " pkn" : ""}" style="grid-column:${col}" data-ps="${id}" title="Tap to change this strum · Shift+click or hold for an accent">${notes ? "" : arrowHTML(st, accOf(x, k))}</div>`;
-          } else
           { const sv = x.s || strum[k];
           h += `<div class="strum${off ? " off" : " pk"}${x.s || x.a !== undefined ? " own" : ""}${k % beat === 0 ? " beat" : ""}${k === 0 ? " first" : ""}${ARROW[sv] ? " on" : ""}" style="grid-column:${col}"${off ? "" : ` data-ps="${id}" title="Tap to change this strum · Shift+click or hold for an accent"`}>${off ? (ARROW[sv] || "·") : arrowHTML(sv, accOf(x, k))}</div>`; }
         });
@@ -676,7 +678,8 @@ function render(focus){
         <div class="ltools screen"><span class="lbar"></span>
           <button data-act="copybar" title="Copy the bar you last tapped: chords, words, strums and picking">⧉ Copy bar</button>
           <button data-act="pastebar" title="Replace the bar you last tapped with the copied bar">⎘ Paste bar</button>
-          <button data-act="pickbar" title="Turn the bar you last tapped into a finger-picking bar (tab), or back">♪ Picking bar</button>
+          <button data-act="fingers" title="Right hand: show a p i m a row for this bar">p i m a</button>
+          <button data-act="pickbar" title="Left hand: show a 6-string tab for this bar">♪ Tab</button>
           <button data-act="greyrest" title="Grey out unused slots from the selected slot (or after the last word) to the end of the line">▨ Grey rest</button>
           <button data-act="ungrey" title="Make every slot in this line usable again">Un-grey</button>
           <button data-act="pick" class="${ln.pick ? "on" : ""}" title="Finger-picking set at line end">⊛</button>
@@ -701,9 +704,10 @@ function render(focus){
   const anyAcc = (S.acc || []).some(Boolean) || allSlots().some(x => x.a);
   if (anyAcc) lg.push(`<div><span class="sym"><b class="acc">↓</b></span><span class="fa">پیکان پررنگ = تأکید (اکسنت): آن ضربه را محکم‌تر بزنید.</span><span class="en">Bold arrow = accent: strike that strum harder.</span></div>`);
   const strokes = new Set([...S.strum, ...allSlots().map(x => x.s).filter(Boolean)]);
-  if (strokes.has("N") || strokes.has("V")) lg.push(`<div><span class="sym" style="color:var(--rh)">⊓ V</span><span class="fa">تک‌نت با مضراب: ⊓ رو به پایین، V رو به بالا.</span><span class="en">Single notes with a pick: ⊓ down, V up.</span></div>`);
+  if (strokes.has("N") || strokes.has("V") || strokes.has("B")) lg.push(`<div><span class="sym" style="color:var(--rh)">⊓ V ${ARROW.B}</span><span class="fa">⊓ زخمه رو به پایین، V رو به بالا${strokes.has("B") ? "؛ هر دو با هم: شست رو به پایین و انگشت رو به بالا هم‌زمان (پینچ)" : ""}.</span><span class="en">⊓ stroke down, V stroke up${strokes.has("B") ? "; both together: thumb down and finger up at once (pinch)" : ""}.</span></div>`);
   lg.push(`<div><span class="sym"><span style="color:var(--rh)">■</span><span style="color:var(--lh)">■</span></span><span class="fa">آبی = دست راست (زخمه، p i m a)؛ قرمز = دست چپ (آکورد، دستان، شماره سیم).</span><span class="en">Blue = right hand (strokes, p i m a); red = left hand (chords, frets, string numbers).</span></div>`);
-  if (anyPickBar) lg.push(`<div><span class="sym t" style="color:var(--rh)">p i m a</span><span class="fa">میز انگشتی: شش خط = شش سیم (خط بالا سیم ۱، می زیر)؛ عدد = شمارهٔ دستان؛ p شست، i اشاره، m میانی، a حلقه.</span><span class="en">Picking bar: six lines = six strings (top = 1st string, high E); numbers = frets; p thumb, i index, m middle, a ring.</span></div>`);
+  if (anyFingers) lg.push(`<div><span class="sym t" style="color:var(--rh)">p i m a</span><span class="fa">انگشتان دست راست: p شست، i اشاره، m میانی، a حلقه.</span><span class="en">Right-hand fingers: p thumb, i index, m middle, a ring.</span></div>`);
+  if (anyPickBar) lg.push(`<div><span class="sym" style="color:var(--lh)">0 3</span><span class="fa">تبلچر: شش خط = شش سیم (خط بالا سیم ۱، می زیر)؛ عدد = شمارهٔ دستان.</span><span class="en">Tab: six lines = six strings (top = 1st string, high E); numbers = frets.</span></div>`);
   if (anyOff) lg.push(`<div><span class="sym g"></span><span class="fa">خانه‌های خاکستری: نواخته نمی‌شوند. مصرع بعد از خط بعد شروع می‌شود.</span><span class="en">Grey slots: not played. The next line of the poem starts on the next line.</span></div>`);
   LEGEND = `<div class="legend">${lg.join("")}</div>`;     // repeated at the foot of every sheet
 
@@ -856,11 +860,16 @@ document.addEventListener("keydown", e => {
 }, true);
 /* picking bars */
 const hasNotes = x => Array.isArray(x.n) && x.n.some(v => v !== "" && v != null);
-function pickCells(bar, x, id, col){
-  if (!bar.fp) return `<div class="fgc" style="grid-column:${col}"></div><div class="tabc" style="grid-column:${col}"></div>`;
+/* p i m a (right hand) is on in a bar when switched on, and by default in a tab bar */
+const fingersOn = b => b.fg !== undefined ? !!b.fg : !!b.fp;
+function fingerCell(bar, x, id, col){
+  if (!fingersOn(bar)) return `<div class="fgc" style="grid-column:${col}"></div>`;
+  return `<div class="fgc" style="grid-column:${col}"><input data-fg="${id}" value="${esc(x.f || "")}" maxlength="2" placeholder=" " autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="right-hand finger"><span class="nv">${esc(x.f || "")}</span></div>`;
+}
+function tabCell(bar, x, id, col){
+  if (!bar.fp) return `<div class="tabc" style="grid-column:${col}"></div>`;
   const n = x.n || [];
-  let h = `<div class="fgc" style="grid-column:${col}"><input data-fg="${id}" value="${esc(x.f || "")}" maxlength="2" placeholder=" " autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="finger"><span class="nv">${esc(x.f || "")}</span></div>`;
-  h += `<div class="tabc" style="grid-column:${col}">`;
+  let h = `<div class="tabc" style="grid-column:${col}">`;
   for (let st = 0; st < 6; st++){
     const v = n[st] ?? "";
     h += `<div class="tn"><input data-n="${id}.${st}" value="${esc(v)}" style="--d:${String(v).length || 1}" maxlength="2" inputmode="numeric" placeholder=" " autocomplete="off" aria-label="string ${st + 1} fret"><span class="nv">${esc(v)}</span></div>`;
@@ -992,7 +1001,7 @@ page.addEventListener("input", e => {
     if (!hasNotes(x)) delete x.n;
     if (el.nextElementSibling?.classList.contains("nv")) el.nextElementSibling.textContent = v;
     const sc = document.querySelector(`[data-ps="${s}.${l}.${b}.${k}"]`);
-    if (sc){ const on = hasNotes(x); sc.classList.toggle("pkn", on); const stv = x.s || [...S.strum.padEnd(SLOTS[S.time], "-")][k]; sc.innerHTML = on ? "" : arrowHTML(stv, accOf(x, k)); }
+
     save(true);
   }
   else if (el.dataset.fg){ const x = slotOf(el.dataset.fg);
@@ -1040,7 +1049,7 @@ function sheetClick(e){
   if (ps){
     const [s0, l0, b0] = ps.dataset.ps.split(".").map(Number);
     const x = slotOf(ps.dataset.ps);
-    if (S.sections[s0].lines[l0].bars[b0].fp && hasNotes(x)) return;   // a picked note there; the bar's tab notes are kept when picking is off
+
     const k = +ps.dataset.ps.split(".")[3], cur = x.s || [...S.strum.padEnd(SLOTS[S.time], "-")][k];
     if (e.shiftKey || held(ps)){
       const want = !accOf(x, k);
@@ -1094,7 +1103,7 @@ function sheetClick(e){
     }
     case "pickbar": {
       const key = lastBar && lastBar.startsWith(`${s}.${l}.`) ? lastBar : null;
-      if (!key){ toast("Tap inside the bar you want first, then press ♪ Picking bar."); return; }
+      if (!key){ toast("Tap inside the bar you want first, then press ♪ Tab."); return; }
       const bar = ln.bars[+key.split(".")[2]];
       bar.fp = !bar.fp; if (!bar.fp) delete bar.fp;
       // picking replaces strumming: a new picking bar starts with every strum as a rest (·); you can still tap one back.
@@ -1104,6 +1113,13 @@ function sheetClick(e){
         else if (!bar.fp && x.pr){ if (x.s === "-") delete x.s; delete x.pr; }
       });
       break;
+    }
+    case "fingers": {
+      const key = lastBar && lastBar.startsWith(`${s}.${l}.`) ? lastBar : null;
+      if (!key){ toast("Tap inside the bar you want first, then press p i m a."); return; }
+      const bar = ln.bars[+key.split(".")[2]]; bar.fg = !fingersOn(bar);
+      if (bar.fg === !!bar.fp) delete bar.fg;                 // back to the default for this bar
+      render(); const f = document.querySelector(`[data-fg="${key}.0"]`); if (f) f.focus(); return;
     }
     case "ungrey": ln.bars.forEach(b => b.slots.forEach(x => delete x.g)); break;
     case "pick": ln.pick = !ln.pick; break;
@@ -1144,7 +1160,8 @@ function syncTools(ml){
   const fa = S.lang === "fa";
   ml.querySelector(".lbar").textContent = key ? (fa ? `میز ${+key.split(".")[2] + 1}:` : `Bar ${+key.split(".")[2] + 1}:`) : (fa ? "اول روی یک میز بزنید" : "Tap a bar first");
   ml.querySelector("[data-act=pickbar]")?.classList.toggle("on", !!bar?.fp);
-  ml.querySelectorAll("[data-act=pickbar],[data-act=copybar],[data-act=pastebar]").forEach(b => b.disabled = !key);
+  ml.querySelector("[data-act=fingers]")?.classList.toggle("on", !!bar && fingersOn(bar));
+  ml.querySelectorAll("[data-act=pickbar],[data-act=fingers],[data-act=copybar],[data-act=pastebar]").forEach(b => b.disabled = !key);
 }
 function openTools(ml){ closeTools(); ml.classList.add("open"); ml.querySelector(".lhandle")?.setAttribute("aria-expanded", "true"); syncTools(ml); }
 page.addEventListener("pointerdown", () => setTimeout(() => syncTools(document.querySelector(".mline.open"))), true);
@@ -1409,9 +1426,9 @@ function anchors(){
       const mkt = ml.classList.contains("hasmkt") ? r.top - (r.height * 16 / 13) / 2 : r.top - 5;
       pts.push({x:cx, y:mkt, id, at:"t"});
       if (tab){
-        const fg = bar.querySelectorAll(".fgc")[k]; if (!fg) return;
-        const fr = fg.getBoundingClientRect();
-        pts.push({x:cx, y:ml.classList.contains("hasmkb") ? fr.top - (fr.height * 16 / 13) / 2 : fr.top - 4, id, at:"b"});
+        const tb = bar.querySelectorAll(".tabc")[k]; if (!tb) return;
+        const tr = tb.getBoundingClientRect(), u = tr.height / 48;
+        pts.push({x:cx, y:ml.classList.contains("hasmkb") ? tr.top - 8 * u : tr.top - 4 * u, id, at:"b"});
       }
     });
   });

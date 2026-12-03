@@ -16,7 +16,8 @@ It runs entirely in the browser. Nothing is uploaded, and the single `index.html
 - `*` after a chord (`G*`) for a vocal entry a couple of strums late, drawn as a dotted lead-in
 - ⊛ marks a finger-picking set at the end of a line; ×N repeats a line
 - dim. (fade out) or cresc. hairpins next to a line's repeat count
-- Picking bars: turn any bar into a 6-string tab with fret numbers, finger letters (p i m a) and the strums you still play, on the same time slots as the lyrics
+- Right hand per bar: strokes ↓ ↑ ⊓ V and ⊓V together (pinch), plus an optional p i m a row
+- Left hand per bar: an optional 6-string tab with fret numbers, on the same time slots as the lyrics
 - Copy a bar and paste it onto another bar: chords, words, strums and picking
 - Tap any strum arrow to change it for that bar only
 - No fixed sections: label any line Intro, Verse, Chorus, Bridge, Solo or Outro by dragging the label from the Signs panel
