@@ -154,6 +154,8 @@ body.pdf .sec-label.untitled{display:none}
 .fgc{display:flex;justify-content:center;align-items:center;min-width:0}
 .fgc input,.tn input{border:0;margin:0;padding:0;background:transparent;outline:none;-webkit-appearance:none;appearance:none;text-align:center;direction:ltr;border-radius:2px}
 .fgc input{width:100%;height:13px;font:italic 700 9pt/13px var(--f-chord);color:var(--rh)}
+.fgc input{background:rgba(31,90,158,.06)}   /* screen only: shows where p i m a can be typed */
+.fgc input::placeholder{color:rgba(31,90,158,.45);font-style:normal}
 .tabc{display:flex;flex-direction:column;min-width:0}
 .tn{position:relative;flex:1 1 0;display:flex;justify-content:center;align-items:center;min-height:0}
 .tn::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid #8f8b83}
@@ -864,7 +866,7 @@ const hasNotes = x => Array.isArray(x.n) && x.n.some(v => v !== "" && v != null)
 const fingersOn = b => b.fg !== undefined ? !!b.fg : !!b.fp;
 function fingerCell(bar, x, id, col){
   if (!fingersOn(bar)) return `<div class="fgc" style="grid-column:${col}"></div>`;
-  return `<div class="fgc" style="grid-column:${col}"><input data-fg="${id}" value="${esc(x.f || "")}" maxlength="2" placeholder=" " autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="right-hand finger"><span class="nv">${esc(x.f || "")}</span></div>`;
+  return `<div class="fgc" style="grid-column:${col}"><input data-fg="${id}" value="${esc(x.f || "")}" maxlength="2" placeholder="·" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="right-hand finger"><span class="nv">${esc(x.f || "")}</span></div>`;
 }
 function tabCell(bar, x, id, col){
   if (!bar.fp) return `<div class="tabc" style="grid-column:${col}"></div>`;
