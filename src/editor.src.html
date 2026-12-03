@@ -894,6 +894,12 @@ const hasNotes = x => Array.isArray(x.n) && x.n.some(v => v !== "" && v != null)
 const bi = (en, fa) => `${en}${fa ? `<span class="fa">${fa}</span>` : ""}`;
 /* p i m a (right hand) is on in a bar when switched on, and by default in a tab bar */
 const fingersOn = b => b.fg !== undefined ? !!b.fg : !!b.fp;
+// When a bar first gets a p i m a row, start it from the header's finger pattern; the bar can then be edited on its own.
+function seedFingers(bar){
+  const pat = S.fgPat || [];
+  if (!pat.some(Boolean) || bar.slots.some(x => x.f)) return;
+  bar.slots.forEach((x, i) => { const f = pat[i % pat.length]; if (f) x.f = f; });
+}
 function fingerCell(bar, x, id, col){
   if (!fingersOn(bar)) return `<div class="fgc" style="grid-column:${col}"></div>`;
   return `<div class="fgc" style="grid-column:${col}"><input data-fg="${id}" value="${esc(x.f || "")}" maxlength="2" placeholder="·" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="right-hand finger"><span class="nv">${esc(x.f || "")}</span></div>`;
@@ -1150,6 +1156,7 @@ function sheetClick(e){
       if (!key){ toast("Tap inside the bar you want first, then press ♪ Tab."); return; }
       const bar = ln.bars[+key.split(".")[2]];
       bar.fp = !bar.fp; if (!bar.fp) delete bar.fp;
+      if (fingersOn(bar)) seedFingers(bar);
       // picking replaces strumming: a new picking bar starts with every strum as a rest (·); you can still tap one back.
       // Turning picking off puts back the song's strum pattern in the slots that were rested this way.
       bar.slots.forEach(x => {
@@ -1163,6 +1170,7 @@ function sheetClick(e){
       if (!key){ toast("Tap inside the bar you want first, then press p i m a."); return; }
       const bar = ln.bars[+key.split(".")[2]]; bar.fg = !fingersOn(bar);
       if (bar.fg === !!bar.fp) delete bar.fg;                 // back to the default for this bar
+      if (fingersOn(bar)) seedFingers(bar);
       render(); const f = document.querySelector(`[data-fg="${key}.0"]`); if (f) f.focus(); return;
     }
     case "ungrey": ln.bars.forEach(b => b.slots.forEach(x => delete x.g)); break;
