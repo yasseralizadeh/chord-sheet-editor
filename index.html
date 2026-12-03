@@ -137,6 +137,11 @@ body.pdf .sec-label.untitled{display:none}
 /* row order in every bar: strum, chord, lyric; picking bars add finger letters and a 6-line tab staff (top line = 1st string, high E) */
 .mline.tab{--tb:48px}
 .mline.hasfg{--fg:14px}
+@media print{.mline.fgempty{--fg:0px}.mline.fgempty .fgc{display:none}}
+body.pdf .mline.fgempty{--fg:0px}
+body.pdf .mline.fgempty .fgc{display:none}
+.fgall{font:600 11px var(--f-lyric);padding:3px 8px;border-radius:6px;color:var(--rh);border-color:rgba(31,90,158,.35);background:rgba(31,90,158,.06)}
+.fgall.on{background:var(--rh);color:#fff;border-color:var(--rh)}
 .fgc{grid-row:fg / span 1}
 .tabc{grid-row:tb / span 1}
 .mline.hasmkt{--mkt:16px}
@@ -645,6 +650,7 @@ function render(focus){
       ${S.key ? `<span>${L.key} <b>${esc(S.key)}</b></span>` : ""}
       ${S.capo ? `<span>${L.capo} <b>${esc(S.capo)}</b></span>` : ""}
       <span>${L.strum} <span class="strumkey" title="Tap to change">${strum.map((x, i) => `<button class="${i % beat === 0 ? "beat" : ""}" data-strum="${i}" aria-label="slot ${i+1}${S.acc?.[i] ? ", accented" : ""}" title="Tap to change · Shift+click or hold for an accent">${arrowHTML(x, S.acc?.[i])}</button>`).join("")}</span></span>
+      <button class="fgall screen${S.fgAll ? " on" : ""}" data-act="fgall" title="Give every bar a p i m a row (empty rows don't print)">${S.fgAll ? "✓ " : "+ "}p i m a ${S.lang === "fa" ? "در همهٔ میزها" : "in every bar"}</button>
     </div>
     <div class="notes" contenteditable="${CE}" data-f="notes" data-ph="${L.notes}">${esc(S.notes)}</div>
   </div>
@@ -656,9 +662,10 @@ function render(focus){
       if (ln.newPage && sheets[sheets.length - 1].length > (sheets.length === 1 ? 1 : 0)) sheets.push([]);
       const tabLine = ln.bars.some(b => b.fp);
       const fgLine = ln.bars.some(fingersOn);
+      const fgEmpty = fgLine && !ln.bars.some(b => fingersOn(b) && b.slots.some(x => x.f));
       const lm = ln.bars.flatMap(b => b.slots.flatMap(x => x.m || []));
       const hasB = tabLine && lm.some(m => m.at === "b"), hasT = lm.some(m => m.at !== "b" || !tabLine);
-      let h = `<div class="mline${ln.noLyric ? " nolyric" : ""}${tabLine ? " tab" : ""}${fgLine ? " hasfg" : ""}${hasT ? " hasmkt" : ""}${hasB ? " hasmkb" : ""}" style="--n:${nb}" data-s="${si}" data-l="${li}">`;
+      let h = `<div class="mline${ln.noLyric ? " nolyric" : ""}${tabLine ? " tab" : ""}${fgLine ? " hasfg" : ""}${fgEmpty ? " fgempty" : ""}${hasT ? " hasmkt" : ""}${hasB ? " hasmkb" : ""}" style="--n:${nb}" data-s="${si}" data-l="${li}">`;
       ln.bars.forEach((bar, bi) => {
         h += `<div class="bar${bi === ln.bars.length - 1 ? " last" : ""}${bar.fp ? " fp" : ""}" data-bar="${si}.${li}.${bi}" style="--s:${n};grid-column:${bi+1}">`;
         bar.slots.forEach((x, k) => {
@@ -863,7 +870,7 @@ document.addEventListener("keydown", e => {
 /* picking bars */
 const hasNotes = x => Array.isArray(x.n) && x.n.some(v => v !== "" && v != null);
 /* p i m a (right hand) is on in a bar when switched on, and by default in a tab bar */
-const fingersOn = b => b.fg !== undefined ? !!b.fg : !!b.fp;
+const fingersOn = b => b.fg !== undefined ? !!b.fg : (!!S.fgAll || !!b.fp);
 function fingerCell(bar, x, id, col){
   if (!fingersOn(bar)) return `<div class="fgc" style="grid-column:${col}"></div>`;
   return `<div class="fgc" style="grid-column:${col}"><input data-fg="${id}" value="${esc(x.f || "")}" maxlength="2" placeholder="·" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="right-hand finger"><span class="nv">${esc(x.f || "")}</span></div>`;
@@ -1077,6 +1084,7 @@ function sheetClick(e){
   }
   const a = b.dataset.act, ml = b.closest(".mline"), n = SLOTS[S.time];
   const s = +(b.dataset.s ?? ml?.dataset.s), l = +(ml?.dataset.l), sec = S.sections[s], ln = sec?.lines[l];
+  if (a === "fgall"){ S.fgAll = !S.fgAll; if (!S.fgAll) delete S.fgAll; render(); return; }
   if (a === "tools"){ const was = ml.classList.contains("open"); closeTools(); if (!was){ openTools(ml); if (!lastBar?.startsWith(`${ml.dataset.s}.${ml.dataset.l}.`)){ lastBar = `${ml.dataset.s}.${ml.dataset.l}.0`; syncTools(ml); } } return; }
   switch (a){
     case "greyrest": {
@@ -1120,7 +1128,7 @@ function sheetClick(e){
       const key = lastBar && lastBar.startsWith(`${s}.${l}.`) ? lastBar : null;
       if (!key){ toast("Tap inside the bar you want first, then press p i m a."); return; }
       const bar = ln.bars[+key.split(".")[2]]; bar.fg = !fingersOn(bar);
-      if (bar.fg === !!bar.fp) delete bar.fg;                 // back to the default for this bar
+      if (bar.fg === (!!S.fgAll || !!bar.fp)) delete bar.fg;                 // back to the default for this bar
       render(); const f = document.querySelector(`[data-fg="${key}.0"]`); if (f) f.focus(); return;
     }
     case "ungrey": ln.bars.forEach(b => b.slots.forEach(x => delete x.g)); break;
