@@ -1018,7 +1018,7 @@ function sheetClick(e){
       if (want === !!S.acc?.[k]) delete x.a; else x.a = want;      // only store what differs from the pattern
       render(); toast(want ? "Accent on: strike this strum harder." : "Accent off."); return;
     }
-    x.s = {D:"U", U:"-", "-":"D"}[cur] || "D"; render(); return;
+    x.s = {D:"U", U:"-", "-":"D"}[cur] || "D"; delete x.pr; render(); return;
   }
   const off = e.target.closest("[data-off]");
   if (off){ const id = off.dataset.off; slotOf(id).g = false; render({id, kind:"t", at:"start"}); return; }
@@ -1067,6 +1067,12 @@ function sheetClick(e){
       if (!key){ toast("Tap inside the bar you want first, then press ♪ Picking bar."); return; }
       const bar = ln.bars[+key.split(".")[2]];
       bar.fp = !bar.fp; if (!bar.fp) delete bar.fp;
+      // picking replaces strumming: a new picking bar starts with every strum as a rest (·); you can still tap one back.
+      // Turning picking off puts back the song's strum pattern in the slots that were rested this way.
+      bar.slots.forEach(x => {
+        if (bar.fp && x.s === undefined){ x.s = "-"; x.pr = 1; }
+        else if (!bar.fp && x.pr){ if (x.s === "-") delete x.s; delete x.pr; }
+      });
       break;
     }
     case "ungrey": ln.bars.forEach(b => b.slots.forEach(x => delete x.g)); break;
