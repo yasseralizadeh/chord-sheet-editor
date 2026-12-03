@@ -142,6 +142,8 @@ body.pdf .sec-label.untitled{display:none}
 .mark:hover{background:var(--ui-hover)}
 .mark.ital{font-style:italic;font-family:Georgia,"Times New Roman",serif;font-weight:700}
 .mark svg{display:block}
+.mark.secmark{font:700 10pt/1.2 var(--f-lyric);border:1px solid var(--ink);border-radius:3px;padding:0 5px;background:var(--paper)}
+.sign.secsign{font:600 13px var(--f-lyric)}
 .fgc{display:flex;justify-content:center;align-items:center;min-width:0}
 .fgc input,.tn input{border:0;margin:0;padding:0;background:transparent;outline:none;-webkit-appearance:none;appearance:none;text-align:center;direction:ltr;border-radius:2px}
 .fgc input{width:100%;height:13px;font:italic 700 9pt/13px var(--f-chord);color:var(--chord)}
@@ -176,7 +178,8 @@ body.pdf .strum.own{background:none}
 .ltools button.on,.sec-tools button.on{background:var(--ui-accent);color:#fff;border-color:var(--ui-accent)}
 .after{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:22px;direction:ltr}
 .addsec{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;font-size:12px;color:var(--ui-muted)}
-.after .addpage{padding:8px 18px;border-style:dashed;font-size:13px}
+.after .addpage,.after [data-act=addend]{padding:8px 18px;border-style:dashed;font-size:13px}
+.aftnote{margin:0;font-size:12px;color:var(--ui-muted);text-align:center;max-width:60ch}
 
 .runhead{display:flex;justify-content:space-between;font:600 9pt var(--f-chord);letter-spacing:.06em;color:var(--ink-soft);border-bottom:1px solid var(--grid);padding-bottom:4px;margin-bottom:4px}
 .pfoot{position:absolute;bottom:.16in;left:0;right:0;text-align:center;font:600 8.5pt/1.35 var(--f-chord);color:#9a968e;letter-spacing:.05em;direction:ltr}
@@ -590,8 +593,18 @@ function migrateCredits(o){
   o.singer = o.singer || ""; o.writer = o.writer || "";
   delete o.subtitle;
 }
+function migrateSections(o){
+  o.sections.forEach(sec => {
+    if (!sec.name) return;
+    const slot = sec.lines[0]?.bars[0]?.slots[0];
+    if (slot && !(slot.m || []).some(m => m.sec && m.s === sec.name)) (slot.m = slot.m || []).unshift({s:sec.name, at:"t", sec:true});
+    sec.name = "";
+  });
+}
 function render(focus){
   migrateCredits(S);
+  migrateSections(S);
+  if (palLang !== null && palLang !== S.lang) buildPalette();
   const L = LEX[S.lang], dir = S.lang === "fa" ? "rtl" : "ltr", n = SLOTS[S.time], beat = BEAT[S.time];
   const strum = [...S.strum.padEnd(n, "-")].slice(0, n);
   const used = [...new Set(allSlots().map(x => x.c.replace("*","")).filter(Boolean))];
@@ -621,11 +634,9 @@ function render(focus){
   <div class="diagrams">${used.filter(c => SHAPES[c]).map(c => `<div class="diagram"><div class="nm">${esc(c)}</div>${chordSVG(c)}</div>`).join("")}</div></div>`);
 
   S.sections.forEach((sec, si) => {
-    if (si > 0 && sec.newPage) sheets.push([]);
-    push(`<div class="sec-label${sec.name ? "" : " untitled"}">
-      <span class="name" contenteditable="${CE}" data-sec="${si}" data-ph="${S.lang === "fa" ? "عنوان بخش (اختیاری)" : "Section title (optional)"}">${esc(sec.name)}</span><span class="rule"></span>
-      <span class="sec-tools screen">${si ? `<button data-act="mergeup" data-s="${si}" title="Remove this title and join these lines to the section above">Merge up</button><button data-act="pgbreak" data-s="${si}" class="${sec.newPage ? "on" : ""}" title="Start this section on a new sheet">New page</button>` : ""}<button data-act="addline" data-s="${si}" title="Add a line right under this title">+ line</button><button data-act="delsec" data-s="${si}">Delete section</button></span></div>`);
+    if (si > 0 && sec.newPage && sec.lines.length) sheets.push([]);
     sec.lines.forEach((ln, li) => {
+      if (ln.newPage && sheets[sheets.length - 1].length > (sheets.length === 1 ? 1 : 0)) sheets.push([]);
       const tabLine = ln.bars.some(b => b.fp);
       const lm = ln.bars.flatMap(b => b.slots.flatMap(x => x.m || []));
       const hasB = tabLine && lm.some(m => m.at === "b"), hasT = lm.some(m => m.at !== "b" || !tabLine);
@@ -662,7 +673,8 @@ function render(focus){
           <button data-act="dyn" class="${ln.dyn ? "on" : ""}" title="Tap to cycle: fade out (dim.) → get louder (cresc.) → none">${ln.dyn === "cresc" ? "cresc. <" : "dim. >"}</button>
           <button data-act="addbar">+ bar</button><button data-act="delbar">− bar</button>
           <button data-act="lyrics" class="${ln.noLyric ? "on" : ""}" title="Hide the lyric row (instrumental line)">Instrumental</button>
-          <button data-act="dupline">Duplicate</button><button data-act="newline" title="Add a line under this one">+ line below</button><button data-act="delline">Delete</button>
+          <button data-act="dupline">Duplicate</button><button data-act="lineabove" title="Add a line above this one">+ line above</button><button data-act="newline" title="Add a line under this one">+ line below</button>
+          <button data-act="linepage" class="${ln.newPage ? "on" : ""}" title="Start a new sheet at this line">New page here</button><button data-act="delline">Delete</button>
         </div></div>`;
       push(h);
     });
@@ -684,9 +696,8 @@ function render(focus){
   const book = $("#page");
   book.dir = dir; book.lang = S.lang;
   book.innerHTML = sheets.map(blocks => pageHTML(blocks.join(""))).join("");
-  $("#after").innerHTML = `<div class="addsec">Add section:
-    ${Object.values(L.sec).map(v => `<button data-act="addsec" data-name="${esc(v)}">${esc(v)}</button>`).join("")}</div>
-    <button class="addpage" data-act="addpage">+ New page</button>`;
+  $("#after").innerHTML = `<div class="addsec"><button data-act="addend">+ line at the end</button><button class="addpage" data-act="addpage">+ New page</button></div>
+    <p class="aftnote">${S.lang === "fa" ? "برای برچسب بخش‌ها (مقدمه، بند، برگردان…) آن‌ها را از پنل ♯ Signs روی برگه بکشید." : "To label parts of the song (Intro, Verse, Chorus…), drag them from the ♯ Signs panel."}</p>`;
   decorate();
   paginate();
   syncTop();
@@ -1067,7 +1078,11 @@ function sheetClick(e){
     case "lyrics": ln.noLyric = !ln.noLyric; break;
     case "dupline": sec.lines.splice(l + 1, 0, JSON.parse(JSON.stringify(ln))); break;
     case "newline": sec.lines.splice(l + 1, 0, emptyLine(ln.bars.length, n)); render({id:`${s}.${l + 1}.0.0`, kind:"t", at:"start"}); return;
-    case "delline": sec.lines.splice(l, 1); if (!sec.lines.length) S.sections.splice(s, 1); break;
+    case "delline": sec.lines.splice(l, 1); if (!sec.lines.length) S.sections.splice(s, 1);
+      if (!S.sections.length) S.sections.push({name:"", lines:[emptyLine(S.bpl, n)]}); break;
+    case "lineabove": sec.lines.splice(l, 0, emptyLine(ln.bars.length, n)); render({id:`${s}.${l}.0.0`, kind:"t", at:"start"}); return;
+    case "linepage": ln.newPage = !ln.newPage; if (!ln.newPage) delete ln.newPage; break;
+    case "addend": { const last = S.sections[S.sections.length - 1]; last.lines.push(emptyLine(S.bpl, n)); render({id:`${S.sections.length - 1}.${last.lines.length - 1}.0.0`, kind:"t", at:"start"}); return; }
     case "addline": sec.lines.unshift(emptyLine(sec.lines[0]?.bars.length || S.bpl, n)); render({id:`${s}.0.0.0`, kind:"t", at:"start"}); return;   // right under the section title
     case "delsec": S.sections.splice(s, 1); if (!S.sections.length) S.sections.push({name:LEX[S.lang].sec.verse, lines:[emptyLine(S.bpl, n)]}); break;
     case "addsec": S.sections.push({name:b.dataset.name, lines:[emptyLine(S.bpl, n)]}); break;
@@ -1307,6 +1322,7 @@ const SVG_SIGN = {
   coda:`<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3"><ellipse cx="7" cy="7" rx="3.6" ry="4.6"/><path d="M7 0.5v13M0.5 7h13"/></svg>`
 };
 const SIGN_GROUPS = [
+  ["Section", null],
   ["String number", ["①","②","③","④","⑤","⑥"]],
   ["Barre (fret below)", ["C","C½"]],
   ["Technique", ["H","P","/","~","◇","P.M.","l.r.","×","↑↓"]],
@@ -1318,11 +1334,13 @@ const ITAL = new Set(["pp","p","mp","mf","f","ff","rit.","accel.","a tempo"]);
 const signHTML = t => t.startsWith("@") ? (SVG_SIGN[t.slice(1)] || "") : esc(t);
 function marksHTML(x, id, at, tabLine){
   return (x.m || []).map((m, i) => ({m, i})).filter(({m}) => (m.at === "b" && tabLine ? "b" : "t") === at)
-    .map(({m, i}) => `<span class="mark${ITAL.has(m.s) ? " ital" : ""}" data-mark="${id}|${i}" title="Drag to move · drag off the sheet to remove">${signHTML(m.s)}</span>`).join("");
+    .map(({m, i}) => `<span class="mark${ITAL.has(m.s) ? " ital" : ""}${m.sec ? " secmark" : ""}" data-mark="${id}|${i}" title="Drag to move · drag off the sheet to remove">${signHTML(m.s)}</span>`).join("");
 }
+let palLang = null;
 function buildPalette(){
+  palLang = S?.lang || "fa";
   $("#sglist").innerHTML = SIGN_GROUPS.map(([name, items]) => `<div class="sggrp"><h3>${name}</h3><div class="sgrow">${
-    items.map(t => `<span class="sign${ITAL.has(t) ? " ital" : ""}" data-sign="${esc(t)}" title="${t.startsWith("@") ? t.slice(1) : esc(t)}">${signHTML(t)}</span>`).join("")}</div>${
+    (items || Object.values(LEX[palLang].sec)).map(t => `<span class="sign${ITAL.has(t) ? " ital" : ""}${items ? "" : " secsign"}" data-sign="${esc(t)}"${items ? "" : ' data-sec="1"'} title="${t.startsWith("@") ? t.slice(1) : esc(t)}">${signHTML(t)}</span>`).join("")}</div>${
     name.startsWith("Barre") ? `<label class="sgfret">Fret <select id="barrefret">${ROMAN.map((r, i) => `<option value="${r}"${i === 1 ? " selected" : ""}>${r} (${i + 1})</option>`).join("")}</select></label>` : ""}</div>`).join("");
 }
 function signsOpen(on){
@@ -1354,11 +1372,11 @@ function anchors(){
   return pts;
 }
 let drag = null;
-function dragStart(e, sign, from){
+function dragStart(e, sign, from, sec){
   e.preventDefault();
   const ghost = document.createElement("div"); ghost.className = "dragghost"; ghost.innerHTML = signHTML(sign);
   document.body.appendChild(ghost); document.body.classList.add("dragging");
-  drag = {sign, from, ghost, pts:anchors(), hot:null, x:e.clientX, y:e.clientY};
+  drag = {sign, from, sec:!!sec, ghost, pts:anchors(), hot:null, x:e.clientX, y:e.clientY};
   $("#snaps").innerHTML = drag.pts.map((pt, i) => `<i data-i="${i}" style="left:${pt.x}px;top:${pt.y}px"></i>`).join("");
   $("#snaps").hidden = false;
   dragMove(e);
@@ -1387,7 +1405,7 @@ function dragEnd(){
   }
   if (d.hot !== null){
     const pt = d.pts[d.hot], x = slotOf(pt.id);
-    (x.m = x.m || []).push({s:d.sign, at:pt.at});
+    (x.m = x.m || []).push(d.sec ? {s:d.sign, at:"t", sec:true} : {s:d.sign, at:pt.at});
   } else if (!d.from){ render(); return; }           // dropped nowhere: nothing changes
   else toast("Sign removed. Undo with ↶ if needed.");
   render();
@@ -1397,14 +1415,14 @@ $("#signs").addEventListener("pointerdown", e => {
   let t = el.dataset.sign;
   if (t === "C" || t === "C½") t += $("#barrefret").value;
   el.setPointerCapture?.(e.pointerId);
-  dragStart(e, t, null);
+  dragStart(e, t, null, el.dataset.sec);
 });
 $("#page").addEventListener("pointerdown", e => {
   const el = e.target.closest(".mark"); if (!el) return;
   e.stopPropagation();
   const [sid, idx] = el.dataset.mark.split("|"), m = slotOf(sid).m[+idx];
   el.setPointerCapture?.(e.pointerId);
-  dragStart(e, m.s, el.dataset.mark);
+  dragStart(e, m.s, el.dataset.mark, m.sec);
 }, true);
 document.addEventListener("pointermove", e => { if (drag){ e.preventDefault(); dragMove(e); } }, {passive:false});
 document.addEventListener("pointerup", () => dragEnd());

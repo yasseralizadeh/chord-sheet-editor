@@ -19,6 +19,8 @@ It runs entirely in the browser. Nothing is uploaded, and the single `index.html
 - Picking bars: turn any bar into a 6-string tab with fret numbers, finger letters (p i m a) and the strums you still play, on the same time slots as the lyrics
 - Copy a bar and paste it onto another bar: chords, words, strums and picking
 - Tap any strum arrow to change it for that bar only
+- No fixed sections: label any line Intro, Verse, Chorus, Bridge, Solo or Outro by dragging the label from the Signs panel
+- Line tools: + line above / below, New page here, Duplicate, Delete
 - Signs panel: drag string numbers, barre (C, C½ with fret), techniques (H, P, slide, vibrato, harmonic, P.M.), dynamics, fermata, repeats, segno, coda, D.C./D.S./Fine onto the sheet; they snap to the nearest slot
 - Accents: Shift+click a strum (or press and hold on a phone) to make it bold, in the pattern for every bar or in one bar
 - Words that carry across a slot or barline stay joined (Persian letters keep their connected forms)
