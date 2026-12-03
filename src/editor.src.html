@@ -78,6 +78,12 @@ button.primary{background:var(--ui-accent);border-color:var(--ui-accent);color:#
 .crv{min-width:4em;color:var(--ink)}
 @media print{.cr.empty{display:none}}
 body.pdf .cr.empty{display:none}
+/* a section without a title prints no title line; on screen only its tools and a faint hint show */
+.sec-label.untitled .name{font-weight:400;font-size:9.5pt;color:#b9b6ae}
+.sec-label.untitled .rule{opacity:.5}
+@media print{.sec-label.untitled{display:none}.head + .sec-label.untitled + .mline{margin-top:10px}}
+body.pdf .head + .sec-label.untitled + .mline{margin-top:10px}
+body.pdf .sec-label.untitled{display:none}
 .meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font:500 10pt var(--f-lyric);color:var(--ink-soft);align-items:center}
 .meta b{font:700 11.5pt var(--f-chord);color:var(--ink);direction:ltr;unicode-bidi:isolate}
 .strumkey{display:inline-flex;border:1px solid var(--grid);border-radius:3px;overflow:hidden}
@@ -414,7 +420,7 @@ let S;
 function newSong(lang = "fa"){
   const n = SLOTS["4/4"];
   return {lang, title:"", singer:"", writer:"", notes:"", time:"4/4", key:"Em", capo:"", strum:DEF_STRUM["4/4"], bpl:4,
-    sections:[{name:LEX[lang].sec.verse, lines:[emptyLine(4, n), emptyLine(4, n)]}]};
+    sections:[{name:"", lines:[emptyLine(4, n), emptyLine(4, n)]}]};
 }
 
 /* demo: Hafez, ghazal 1 (public domain). bar spec: "Chord|text" puts both at slot 1;
@@ -616,8 +622,8 @@ function render(focus){
 
   S.sections.forEach((sec, si) => {
     if (si > 0 && sec.newPage) sheets.push([]);
-    push(`<div class="sec-label">
-      <span class="name" contenteditable="${CE}" data-sec="${si}" data-ph="—">${esc(sec.name)}</span><span class="rule"></span>
+    push(`<div class="sec-label${sec.name ? "" : " untitled"}">
+      <span class="name" contenteditable="${CE}" data-sec="${si}" data-ph="${S.lang === "fa" ? "عنوان بخش (اختیاری)" : "Section title (optional)"}">${esc(sec.name)}</span><span class="rule"></span>
       <span class="sec-tools screen">${si ? `<button data-act="mergeup" data-s="${si}" title="Remove this title and join these lines to the section above">Merge up</button><button data-act="pgbreak" data-s="${si}" class="${sec.newPage ? "on" : ""}" title="Start this section on a new sheet">New page</button>` : ""}<button data-act="addline" data-s="${si}" title="Add a line right under this title">+ line</button><button data-act="delsec" data-s="${si}">Delete section</button></span></div>`);
     sec.lines.forEach((ln, li) => {
       const tabLine = ln.bars.some(b => b.fp);
@@ -924,7 +930,7 @@ page.addEventListener("focusout", e => {
   const el = e.target;
   if (el.dataset.t){ setTimeout(() => { decorate(); if (!document.activeElement?.dataset?.t) showKeybar(false); }); }
   if (el.dataset.c){ setTimeout(() => { if (acFor === el) acHide(); if (el.isConnected && normChord(el.value) !== slotOf(el.dataset.c).c){ slotOf(el.dataset.c).c = normChord(el.value); render(); } }, 0); }
-  if (el.dataset.f){ setTimeout(() => { if (!el.matches(":focus")) render(); }, 0); }
+  if (el.dataset.f || el.dataset.sec !== undefined){ setTimeout(() => { if (!el.matches(":focus")) render(); }, 0); }
 });
 page.addEventListener("input", e => {
   const el = e.target;
@@ -1067,7 +1073,7 @@ function sheetClick(e){
     case "addsec": S.sections.push({name:b.dataset.name, lines:[emptyLine(S.bpl, n)]}); break;
     case "pgbreak": sec.newPage = !sec.newPage; break;
     case "mergeup": if (s > 0){ S.sections[s - 1].lines.push(...sec.lines); S.sections.splice(s, 1); toast("Joined to the section above. Undo with ↶ if needed."); } break;
-    case "addpage": S.sections.push({name:LEX[S.lang].sec.verse, newPage:true, lines:[emptyLine(S.bpl, n), emptyLine(S.bpl, n)]}); break;
+    case "addpage": S.sections.push({name:"", newPage:true, lines:[emptyLine(S.bpl, n), emptyLine(S.bpl, n)]}); break;
     default: return;
   }
   render();
