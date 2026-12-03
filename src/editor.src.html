@@ -827,6 +827,19 @@ function hairpin(kind, dir, bare){
   const svg = `<svg width="26" height="11" viewBox="0 0 26 11" fill="none" stroke="#1b1d22" stroke-width="1.2" stroke-linecap="round"><path d="M${wx} 1.5 L${nx} 5.5 L${wx} 9.5"/></svg>`;
   return bare ? svg : `<span class="hp">${svg}<i>${narrows ? "dim." : "cresc."}</i></span>`;
 }
+/* The Persian keyboard types ۰-۹ for digits and Persian letters for Latin keys. Fields that need
+   Latin text (chords, key, frets, fingers) take the key the person pressed instead. */
+const toLatinDigits = v => String(v).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0).replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660);
+document.addEventListener("keydown", e => {
+  const el = e.target;
+  if (!(el.dataset?.c || el.dataset?.n || el.dataset?.fg || el.id === "key" || el.id === "capo")) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || !/^[^\x00-\x7f]$/.test(e.key)) return;
+  const m = (e.code || "").match(/^(Key|Digit|Numpad)([A-Z0-9])$/); if (!m) return;
+  const c = m[1] === "Key" ? (e.shiftKey ? m[2] : m[2].toLowerCase()) : m[2];
+  e.preventDefault();
+  try{ el.setRangeText(c, el.selectionStart, el.selectionEnd, "end"); }catch(_){ el.value += c; }
+  el.dispatchEvent(new Event("input", {bubbles:true}));
+}, true);
 /* picking bars */
 const hasNotes = x => Array.isArray(x.n) && x.n.some(v => v !== "" && v != null);
 function pickCells(bar, x, id, col){
@@ -956,10 +969,10 @@ page.addEventListener("input", e => {
     allowSpace = false;
     x.t = t; if (!x.t) x.j = false; save(true);
   }
-  else if (el.dataset.c){ el.style.width = cw(el.value); acShow(el); }
+  else if (el.dataset.c){ const cv = toLatinDigits(el.value); if (cv !== el.value) el.value = cv; el.style.width = cw(el.value); acShow(el); }
   else if (el.dataset.n){
     const [s, l, b, k, st] = el.dataset.n.split(".").map(Number), x = S.sections[s].lines[l].bars[b].slots[k];
-    const v = el.value.replace(/[^0-9xX]/g, "").toLowerCase(); if (v !== el.value) el.value = v;
+    const v = toLatinDigits(el.value).replace(/[^0-9xX]/g, "").toLowerCase(); if (v !== el.value) el.value = v;
     el.style.setProperty("--d", v.length || 1);
     x.n = x.n || ["", "", "", "", "", ""]; x.n[st] = v;
     if (!hasNotes(x)) delete x.n;
@@ -968,7 +981,9 @@ page.addEventListener("input", e => {
     if (sc){ const on = hasNotes(x); sc.classList.toggle("pkn", on); const stv = x.s || [...S.strum.padEnd(SLOTS[S.time], "-")][k]; sc.innerHTML = on ? "" : arrowHTML(stv, accOf(x, k)); }
     save(true);
   }
-  else if (el.dataset.fg){ const x = slotOf(el.dataset.fg); x.f = el.value.trim().toLowerCase(); if (el.nextElementSibling?.classList.contains("nv")) el.nextElementSibling.textContent = x.f; if (!x.f) delete x.f; save(true); }
+  else if (el.dataset.fg){ const x = slotOf(el.dataset.fg);
+    const fv = toLatinDigits(el.value).replace(/[حهپش]/g, c => ({"ح":"p","ه":"i","پ":"m","ش":"a"})[c]); if (fv !== el.value) el.value = fv;
+    x.f = el.value.trim().toLowerCase(); if (el.nextElementSibling?.classList.contains("nv")) el.nextElementSibling.textContent = x.f; if (!x.f) delete x.f; save(true); }
   else if (el.dataset.f){ S[el.dataset.f] = el.textContent.trim(); save(true); }
   else if (el.dataset.sec){ S.sections[el.dataset.sec].name = el.textContent.trim(); save(true); }
 });
